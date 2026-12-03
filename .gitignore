@@ -1,0 +1,55 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.env.local
+uploads/
+*.pid
+
+# Testing
+coverage/
+playwright-report/
+test-results/
+*.test-results/
+
+# IDE
+.vscode/settings.json
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+ehthumbs.db
+
+# Docker
+.docker/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Temp
+tmp/
+temp/
+
+# Database
+*.db
+server/prisma/*.db
+server/backups/
+
+# Screenshots
+*.png
+client/public/screenshots/
+
+# Build artifacts
+*.tsbuildinfo
+
+# Root artifacts
+code.html
+screen.png
