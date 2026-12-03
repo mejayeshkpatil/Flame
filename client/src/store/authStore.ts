@@ -24,6 +24,8 @@ interface Business {
   wifiVoucherEnabled: boolean
   autoPrintOrders: boolean
   kitchenDisplayEnabled: boolean
+  studentProgramEnabled?: boolean
+  studentDiscountPercent?: number
 }
 
 interface AuthState {

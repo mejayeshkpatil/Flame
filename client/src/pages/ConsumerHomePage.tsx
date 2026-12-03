@@ -3,13 +3,13 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { api } from '../services/api'
 import { Business, MenuCategory } from '../types'
 import {
-  Coffee, ShoppingBag, Wifi, Bell, Clock, ChefHat,
-  ArrowLeft, Phone, MapPin, Star, Sparkles, Utensils,
-  Gift, Percent,
+  Coffee, ShoppingBag, Bell, Clock, ChefHat,
+  MapPin, Star, Sparkles, Flame, Gift, GraduationCap, CreditCard,
 } from 'lucide-react'
 import LanguageSwitcher from '../components/ui/LanguageSwitcher'
 import toast from 'react-hot-toast'
 import { useTranslation } from '../i18n/useTranslation'
+import { useCart } from '../store/CartContext'
 
 export default function ConsumerHomePage() {
   const { t } = useTranslation()
@@ -18,10 +18,25 @@ export default function ConsumerHomePage() {
   const urlBusinessId = searchParams.get('businessId') || ''
   const tableId = searchParams.get('tableId')
   const tableNumber = searchParams.get('table')
+  const studentQr = searchParams.get('studentQr')
+  const { setStudentPass } = useCart()
   const [businessId, setBusinessId] = useState(urlBusinessId)
   const [business, setBusiness] = useState<Business | null>(null)
   const [stats, setStats] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+
+  useEffect(() => {
+    if (studentQr) {
+      api.verifyStudentQr(studentQr, businessId || undefined)
+        .then((res) => {
+          if (res.valid && res.student) {
+            setStudentPass(res.student)
+            toast.success(`Student pass active (${res.student.discountPercent}% off)!`)
+          }
+        })
+        .catch(() => {})
+    }
+  }, [studentQr, businessId])
 
   useEffect(() => {
     if (urlBusinessId) { setBusinessId(urlBusinessId); return }
@@ -70,24 +85,24 @@ export default function ConsumerHomePage() {
       icon: Coffee,
       label: t('consumer.view_menu'),
       desc: t('consumer.view_menu_desc'),
-      gradient: 'from-emerald-500 to-green-600',
-      shadow: 'shadow-emerald-200',
-      onClick: () => navigate(`/menu?businessId=${businessId}&tableId=${tableId}`),
+      gradient: 'from-orange-500 to-red-600',
+      shadow: 'shadow-orange-200',
+      onClick: () => navigate(`/menu?businessId=${businessId}${tableId ? `&tableId=${tableId}` : ''}`),
     },
     {
-      icon: Wifi,
-      label: 'WiFi',
-      desc: t('consumer.wifi_desc'),
-      gradient: 'from-blue-500 to-cyan-500',
-      shadow: 'shadow-blue-200',
-      onClick: () => navigate(`/wifi?businessId=${businessId}`),
+      icon: GraduationCap,
+      label: 'Student QR Pass',
+      desc: `${business?.studentDiscountPercent ?? 15}% student discount`,
+      gradient: 'from-amber-500 to-orange-600',
+      shadow: 'shadow-amber-200',
+      onClick: () => navigate(`/student-pass?businessId=${businessId}`),
     },
     {
       icon: Bell,
       label: t('consumer.call_waiter'),
       desc: t('consumer.call_waiter_desc'),
-      gradient: 'from-amber-500 to-orange-500',
-      shadow: 'shadow-amber-200',
+      gradient: 'from-emerald-500 to-teal-600',
+      shadow: 'shadow-emerald-200',
       onClick: handleCallWaiter,
     },
     {
@@ -97,42 +112,42 @@ export default function ConsumerHomePage() {
       gradient: 'from-purple-500 to-violet-500',
       shadow: 'shadow-purple-200',
       onClick: () => {
-        const num = prompt('أدخل رقم الطلب:')
+        const num = prompt('Enter order number:')
         if (num) navigate(`/order/${num}?businessId=${businessId}`)
       },
     },
   ]
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-surface-950 via-primary-950 to-surface-950">
+    <div className="min-h-screen bg-gradient-to-b from-surface-950 via-surface-900 to-surface-950">
       {/* Hero Section */}
       <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-emerald-500/20 via-transparent to-transparent" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-primary-500/10 via-transparent to-transparent" />
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-emerald-500/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-primary-400/10 rounded-full blur-3xl" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-orange-500/20 via-transparent to-transparent" />
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-transparent" />
+        <div className="absolute -top-40 -right-40 w-80 h-80 bg-orange-500/10 rounded-full blur-3xl" />
+        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-red-500/10 rounded-full blur-3xl" />
         <div className="absolute top-4 left-4 z-10">
           <LanguageSwitcher />
         </div>
 
         <div className="relative px-6 pt-12 pb-24 text-center">
-          <div className="inline-flex items-center justify-center w-24 h-24 mx-auto mb-6 rounded-3xl bg-gradient-to-br from-emerald-400 to-primary-600 shadow-2xl shadow-emerald-500/30 animate-bounce-in">
-            <Utensils className="w-12 h-12 text-white" />
+          <div className="inline-flex items-center justify-center w-24 h-24 mx-auto mb-6 rounded-3xl bg-gradient-to-br from-orange-500 to-red-600 shadow-2xl shadow-orange-500/30 animate-bounce-in">
+            <Flame className="w-12 h-12 text-white" />
           </div>
 
           <h1 className="text-4xl font-bold text-white mb-3 drop-shadow-lg tracking-tight">
-            {business?.nameAr || business?.name || t('consumer.welcome')}
+            {business?.name || 'Flame'}
           </h1>
 
           {tableNumber && (
             <div className="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-md border border-white/10 px-5 py-2.5 rounded-full shadow-lg animate-fade-in">
-              <MapPin size={14} className="text-emerald-300" />
+              <MapPin size={14} className="text-orange-300" />
               <span className="text-white/80 text-sm">{t('consumer.table')}</span>
-              <span className="font-bold text-white bg-emerald-500/30 px-2.5 py-0.5 rounded-full text-sm">{tableNumber}</span>
+              <span className="font-bold text-white bg-orange-500/30 px-2.5 py-0.5 rounded-full text-sm">{tableNumber}</span>
             </div>
           )}
 
-          <p className="text-emerald-200/80 mt-4 text-lg max-w-xs mx-auto leading-relaxed">
+          <p className="text-orange-200/80 mt-4 text-lg max-w-xs mx-auto leading-relaxed">
             {t('consumer.scan_order')}
           </p>
         </div>
@@ -171,9 +186,9 @@ export default function ConsumerHomePage() {
           <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-6 border border-white/10 animate-fade-in">
             <div className="flex items-center justify-around">
               {[
-                { value: stats.items, label: 'صنف', icon: Coffee, color: 'text-emerald-400' },
-                { value: stats.categories, label: 'قسم', icon: Gift, color: 'text-primary-400' },
-                { value: '4.8', label: t('consumer.rating'), icon: Star, color: 'text-amber-400' },
+                { value: stats.items, label: 'Menu Items', icon: Coffee, color: 'text-orange-400' },
+                { value: stats.categories, label: 'Categories', icon: Gift, color: 'text-amber-400' },
+                { value: '4.9', label: t('consumer.rating'), icon: Star, color: 'text-yellow-400' },
               ].map((stat, i) => (
                 <div key={i} className="flex flex-col items-center gap-2">
                   <stat.icon size={20} className={stat.color} />
@@ -193,7 +208,7 @@ export default function ConsumerHomePage() {
             </div>
             <div>
               <h3 className="font-bold text-white">{t('consumer.how_to_order')}</h3>
-              <p className="text-xs text-white/40">4 خطوات بسيطة</p>
+              <p className="text-xs text-white/40">4 easy steps</p>
             </div>
           </div>
 
@@ -223,6 +238,21 @@ export default function ConsumerHomePage() {
               </div>
             ))}
           </div>
+        </div>
+        {/* Staff Quick Links */}
+        <div className="flex items-center justify-center gap-3 pt-2">
+          <button
+            onClick={() => navigate('/admin/pos')}
+            className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/70 flex items-center gap-1.5"
+          >
+            <CreditCard size={14} className="text-orange-400" /> Cashier POS
+          </button>
+          <button
+            onClick={() => navigate('/kitchen')}
+            className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/70 flex items-center gap-1.5"
+          >
+            <ChefHat size={14} className="text-orange-400" /> Kitchen Display
+          </button>
         </div>
       </div>
     </div>

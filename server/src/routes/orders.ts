@@ -1,8 +1,10 @@
 import { Router, Response } from 'express'
+import jwt from 'jsonwebtoken'
 import { PrismaClient } from '@prisma/client'
 import { Server as SocketIOServer } from 'socket.io'
 import { authenticate, requireRole } from '../middleware/auth'
-import { AuthRequest } from '../types'
+import { AuthPayload, AuthRequest } from '../types'
+import { extractStudentQrToken } from './students'
 
 const router = Router()
 
@@ -22,10 +24,34 @@ router.post('/', async (req: AuthRequest, res: Response) => {
   try {
     const prisma: PrismaClient = req.app.get('prisma')
     const io: SocketIOServer = req.app.get('io')
-    const { items, tableId, customerName, customerPhone, type, notes } = req.body
+
+    if (!req.user && req.headers.authorization?.startsWith('Bearer ') && process.env.JWT_SECRET) {
+      try {
+        req.user = jwt.verify(req.headers.authorization.split(' ')[1], process.env.JWT_SECRET) as AuthPayload
+      } catch {
+        // Invalid/expired token falls back to guest checkout
+      }
+    }
+    const {
+      items,
+      tableId,
+      customerName,
+      customerPhone,
+      type,
+      notes,
+      studentQrToken,
+      studentMemberId,
+      paymentStatus: requestedPaymentStatus,
+      paymentMethod: requestedPaymentMethod,
+      amountTendered: requestedAmountTendered,
+      manualDiscountPercent,
+    } = req.body
 
     const businessId = req.user?.businessId || req.body.businessId
     if (!businessId) return res.status(400).json({ error: 'businessId required' })
+    if (!Array.isArray(items) || items.length === 0) {
+      return res.status(400).json({ error: 'Order items required' })
+    }
 
     let subtotal = 0
     const orderItemsData = []
@@ -48,23 +74,85 @@ router.post('/', async (req: AuthRequest, res: Response) => {
     }
 
     const settings = await prisma.business.findUnique({ where: { id: businessId } })
-    const tax = subtotal * (settings ? settings.taxRate / 100 : 0.15)
-    const serviceCharge = type === 'DINE_IN' ? subtotal * (settings ? settings.serviceChargeRate / 100 : 0.1) : 0
-    const total = subtotal + tax + serviceCharge
+
+    // Verify Student Membership QR discount if provided
+    let appliedStudent: any = null
+    let discountPercent = 0
+    let discountReason: string | null = null
+
+    if (studentQrToken || studentMemberId) {
+      const cleanToken = studentQrToken ? extractStudentQrToken(String(studentQrToken)) : null
+      const student = await prisma.studentMember.findFirst({
+        where: {
+          businessId,
+          ...(cleanToken ? { qrToken: cleanToken } : { id: String(studentMemberId) }),
+        },
+      })
+      if (!student) {
+        return res.status(404).json({ error: 'Invalid student membership QR code' })
+      }
+      if (!settings?.studentProgramEnabled) {
+        return res.status(400).json({ error: 'Student membership program is disabled' })
+      }
+      if (student.status !== 'ACTIVE' || (student.expiresAt && student.expiresAt < new Date())) {
+        return res.status(403).json({ error: 'Student membership pass is inactive or expired' })
+      }
+      appliedStudent = student
+      discountPercent = student.discountPercent
+      discountReason = 'STUDENT_QR'
+    } else if (req.user && manualDiscountPercent && Number(manualDiscountPercent) > 0) {
+      discountPercent = Math.min(100, Math.max(0, Number(manualDiscountPercent)))
+      discountReason = 'MANUAL'
+    }
+
+    const discount = Number(((subtotal * discountPercent) / 100).toFixed(2))
+    const discountedSubtotal = Math.max(0, subtotal - discount)
+    const orderType = type || 'DINE_IN'
+    const tax = Number((discountedSubtotal * (settings ? settings.taxRate / 100 : 0.15)).toFixed(2))
+    const serviceCharge = orderType === 'DINE_IN'
+      ? Number((discountedSubtotal * (settings ? settings.serviceChargeRate / 100 : 0.1)).toFixed(2))
+      : 0
+    const total = Number((discountedSubtotal + tax + serviceCharge).toFixed(2))
+
+    const isStaff = Boolean(req.user)
+    const finalPaymentStatus = isStaff && requestedPaymentStatus === 'PAID' ? 'PAID' : 'UNPAID'
+    const finalPaymentMethod = isStaff && requestedPaymentMethod ? requestedPaymentMethod : (requestedPaymentMethod || null)
+    const parsedTendered = isStaff && requestedAmountTendered !== undefined && requestedAmountTendered !== null
+      ? Number(requestedAmountTendered)
+      : null
+    const changeDue = parsedTendered !== null && finalPaymentMethod === 'CASH'
+      ? Number(Math.max(0, parsedTendered - total).toFixed(2))
+      : null
 
     const orderNumber = generateOrderNumber()
+
+    // Update table status if dine-in before creating order so included table reflects OCCUPIED
+    if (tableId) {
+      await prisma.table.update({
+        where: { id: tableId },
+        data: { status: 'OCCUPIED' },
+      })
+    }
 
     const order = await prisma.order.create({
       data: {
         businessId,
         orderNumber,
         tableId: tableId || null,
-        customerName: customerName || null,
-        customerPhone: customerPhone || null,
-        type: type || 'DINE_IN',
+        customerName: customerName || appliedStudent?.fullName || null,
+        customerPhone: customerPhone || appliedStudent?.phone || null,
+        type: orderType,
+        paymentStatus: finalPaymentStatus,
+        paymentMethod: finalPaymentMethod,
+        amountTendered: parsedTendered,
+        changeDue,
         subtotal,
         tax,
         serviceCharge,
+        discount,
+        discountPercent,
+        discountReason,
+        studentMemberId: appliedStudent?.id || null,
         total,
         notes: notes || null,
         isOnlineOrder: !req.user,
@@ -74,14 +162,17 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       include: {
         items: { include: { menuItem: true } },
         table: true,
+        studentMember: true,
       },
     })
 
-    // Update table status if dine-in
-    if (tableId) {
-      await prisma.table.update({
-        where: { id: tableId },
-        data: { status: 'OCCUPIED' },
+    if (appliedStudent) {
+      await prisma.studentMember.update({
+        where: { id: appliedStudent.id },
+        data: {
+          totalOrders: { increment: 1 },
+          totalSaved: { increment: discount },
+        },
       })
     }
 
@@ -126,6 +217,7 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
         items: { include: { menuItem: true } },
         table: true,
         cashier: { select: { id: true, name: true } },
+        studentMember: true,
       },
     })
     res.json(orders)
@@ -460,24 +552,39 @@ router.post('/:id/items', async (req: AuthRequest, res: Response) => {
     }
 
     const settings = await prisma.business.findUnique({ where: { id: existingOrder.businessId } })
-    const tax = additionalSubtotal * (settings ? settings.taxRate / 100 : 0.15)
-    const serviceCharge = existingOrder.type === 'DINE_IN' ? additionalSubtotal * (settings ? settings.serviceChargeRate / 100 : 0.1) : 0
+    const additionalDiscount = existingOrder.discountPercent > 0
+      ? Number(((additionalSubtotal * existingOrder.discountPercent) / 100).toFixed(2))
+      : 0
+    const discountedAddition = Math.max(0, additionalSubtotal - additionalDiscount)
+    const tax = Number((discountedAddition * (settings ? settings.taxRate / 100 : 0.15)).toFixed(2))
+    const serviceCharge = existingOrder.type === 'DINE_IN'
+      ? Number((discountedAddition * (settings ? settings.serviceChargeRate / 100 : 0.1)).toFixed(2))
+      : 0
 
     const updatedOrder = await prisma.order.update({
       where: { id: orderId },
       data: {
         subtotal: { increment: additionalSubtotal },
+        discount: { increment: additionalDiscount },
         tax: { increment: tax },
         serviceCharge: { increment: serviceCharge },
-        total: { increment: additionalSubtotal + tax + serviceCharge },
+        total: { increment: Number((discountedAddition + tax + serviceCharge).toFixed(2)) },
         items: { create: newItemsData },
         status: 'PENDING',
       },
       include: {
         items: { include: { menuItem: true } },
         table: true,
+        studentMember: true,
       },
     })
+
+    if (existingOrder.studentMemberId && additionalDiscount > 0) {
+      await prisma.studentMember.update({
+        where: { id: existingOrder.studentMemberId },
+        data: { totalSaved: { increment: additionalDiscount } },
+      })
+    }
 
     // Re-occupy table if it was freed
     if (existingOrder.tableId) {

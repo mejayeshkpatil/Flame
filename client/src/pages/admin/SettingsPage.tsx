@@ -24,6 +24,8 @@ export default function SettingsPage() {
       wifiVoucherEnabled: form.get('wifiVoucherEnabled') === 'on',
       autoPrintOrders: form.get('autoPrintOrders') === 'on',
       kitchenDisplayEnabled: form.get('kitchenDisplayEnabled') === 'on',
+      studentProgramEnabled: form.get('studentProgramEnabled') === 'on',
+      studentDiscountPercent: parseFloat(form.get('studentDiscountPercent') as string) || 15,
     }
     try {
       await api.updateSettings(data)
@@ -113,6 +115,21 @@ export default function SettingsPage() {
               <input name="autoPrintOrders" type="checkbox" defaultChecked={business?.autoPrintOrders} className="w-5 h-5 rounded border-gray-300 text-primary-600" />
               <span className="text-sm">{t('settings.auto_print')}</span>
             </label>
+          </div>
+        </div>
+
+        {/* Student Membership Program */}
+        <div className="card">
+          <h2 className="font-bold mb-4">Student Membership QR Program</h2>
+          <div className="space-y-4">
+            <label className="flex items-center gap-3">
+              <input name="studentProgramEnabled" type="checkbox" defaultChecked={business?.studentProgramEnabled ?? true} className="w-5 h-5 rounded border-gray-300 text-orange-600" />
+              <span className="text-sm">Enable Student QR Discount Program</span>
+            </label>
+            <div className="max-w-xs">
+              <label className="block text-sm font-medium mb-1">Default Student Discount (%)</label>
+              <input name="studentDiscountPercent" type="number" step="0.5" min="0" max="100" defaultValue={business?.studentDiscountPercent ?? 15} className="input-field" />
+            </div>
           </div>
         </div>
 

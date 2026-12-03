@@ -23,6 +23,8 @@ import UsersPage from './pages/admin/UsersPage'
 import WiFiConnectPage from './pages/WiFiConnectPage'
 import OrderTrackingPage from './pages/OrderTrackingPage'
 import ConsumerHomePage from './pages/ConsumerHomePage'
+import StudentPassPage from './pages/StudentPassPage'
+import StudentsPage from './pages/admin/StudentsPage'
 
 function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?: string[] }) {
   const { isAuthenticated, user } = useAuthStore()
@@ -69,6 +71,7 @@ export default function App() {
       <Route path="/wifi" element={<WiFiConnectPage />} />
       <Route path="/order/:orderNumber" element={<OrderTrackingPage />} />
       <Route path="/consumer" element={<ConsumerHomePage />} />
+      <Route path="/student-pass" element={<StudentPassPage />} />
 
       {/* Protected admin routes */}
       <Route
@@ -84,6 +87,7 @@ export default function App() {
         <Route path="orders" element={<OrdersPage />} />
         <Route path="pos" element={<POSPage />} />
         <Route path="tables" element={<TablesPage />} />
+        <Route path="students" element={<StudentsPage />} />
         <Route path="employees" element={<EmployeesPage />} />
         <Route path="wifi" element={<WifiPage />} />
         <Route path="reports" element={<ProtectedRoute roles={['ADMIN', 'MANAGER']}><ReportsPage /></ProtectedRoute>} />

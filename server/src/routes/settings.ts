@@ -23,7 +23,17 @@ router.get('/public', async (req: AuthRequest, res: Response) => {
     const prisma: PrismaClient = req.app.get('prisma')
     const business = await prisma.business.findFirst()
     if (!business) return res.status(404).json({ error: 'No business found' })
-    res.json({ id: business.id, name: business.name, nameAr: business.nameAr, logo: business.logo, currency: business.currency })
+    res.json({
+      id: business.id,
+      name: business.name,
+      nameAr: business.nameAr,
+      logo: business.logo,
+      currency: business.currency,
+      taxRate: business.taxRate,
+      serviceChargeRate: business.serviceChargeRate,
+      studentProgramEnabled: business.studentProgramEnabled,
+      studentDiscountPercent: business.studentDiscountPercent,
+    })
   } catch (error) {
     console.error('Public settings error:', error)
     res.status(500).json({ error: 'Internal server error' })
@@ -36,7 +46,17 @@ router.get('/public/:id', async (req: AuthRequest, res: Response) => {
     const prisma: PrismaClient = req.app.get('prisma')
     const business = await prisma.business.findUnique({
       where: { id: req.params.id },
-      select: { id: true, name: true, nameAr: true, logo: true, currency: true },
+      select: {
+        id: true,
+        name: true,
+        nameAr: true,
+        logo: true,
+        currency: true,
+        taxRate: true,
+        serviceChargeRate: true,
+        studentProgramEnabled: true,
+        studentDiscountPercent: true,
+      },
     })
     if (!business) return res.status(404).json({ error: 'Business not found' })
     res.json(business)

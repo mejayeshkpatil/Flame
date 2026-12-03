@@ -8,15 +8,15 @@ interface LanguageContextType {
 }
 
 const LanguageContext = createContext<LanguageContextType>({
-  language: 'ar',
+  language: 'en',
   setLanguage: () => {},
-  dir: 'rtl',
+  dir: 'ltr',
 })
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem('language') as Language | null
-    return saved || 'ar'
+    return saved || 'en'
   })
 
   useEffect(() => {

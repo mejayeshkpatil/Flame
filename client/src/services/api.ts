@@ -221,6 +221,24 @@ export const apiClient = {
   getSettings: () => api.get('/settings').then(r => r.data),
   updateSettings: (data: any) => api.put('/settings', data).then(r => r.data),
 
+  // Student Membership QR Program
+  getStudentPublicConfig: (businessId?: string) =>
+    api.get(`/students/public-config${businessId ? `?businessId=${businessId}` : ''}`).then(r => r.data),
+  registerStudentMember: (data: {
+    businessId?: string
+    fullName: string
+    studentIdNumber: string
+    university?: string
+    email?: string
+    phone: string
+  }) => api.post('/students/register', data).then(r => r.data),
+  verifyStudentQr: (code: string, businessId?: string) =>
+    api.get(`/students/verify/${encodeURIComponent(code)}${businessId ? `?businessId=${businessId}` : ''}`).then(r => r.data),
+  getStudents: (q?: string) =>
+    api.get(`/students${q ? `?q=${encodeURIComponent(q)}` : ''}`).then(r => r.data),
+  updateStudent: (id: string, data: any) =>
+    api.patch(`/students/${id}`, data).then(r => r.data),
+
   // Raw axios access
   get: api.get.bind(api),
   post: api.post.bind(api),

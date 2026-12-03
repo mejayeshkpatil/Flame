@@ -28,6 +28,25 @@ export interface Business {
   wifiVoucherEnabled: boolean
   autoPrintOrders: boolean
   kitchenDisplayEnabled: boolean
+  studentProgramEnabled?: boolean
+  studentDiscountPercent?: number
+}
+
+export interface StudentMember {
+  id: string
+  businessId?: string
+  fullName: string
+  studentIdNumber: string
+  university?: string | null
+  email?: string | null
+  phone: string
+  qrToken: string
+  discountPercent: number
+  status?: 'ACTIVE' | 'SUSPENDED'
+  expiresAt?: string | null
+  totalOrders: number
+  totalSaved: number
+  createdAt?: string
 }
 
 export interface MenuCategory {
@@ -96,6 +115,12 @@ export interface Order {
   tax: number
   serviceCharge: number
   discount: number
+  discountPercent?: number
+  discountReason?: string | null
+  amountTendered?: number | null
+  changeDue?: number | null
+  studentMemberId?: string | null
+  studentMember?: StudentMember | null
   total: number
   notes?: string
   isOnlineOrder: boolean

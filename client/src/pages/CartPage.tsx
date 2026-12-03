@@ -1,13 +1,14 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useCart } from '../store/CartContext'
 import { useAuthStore } from '../store/authStore'
 import { useNetworkStatus } from '../hooks/useNetworkStatus'
 import { useTranslation } from '../i18n/useTranslation'
 import { api } from '../services/api'
+import StudentQrScannerModal from '../components/StudentQrScannerModal'
 import {
   Trash2, Plus, Minus, ArrowRight, CreditCard, Store, Package, Truck,
-  WifiOff, ShoppingBag, Wallet, Sparkles, MapPin, Receipt,
+  WifiOff, ShoppingBag, Wallet, MapPin, Receipt, QrCode, GraduationCap, X,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -17,19 +18,59 @@ export default function CartPage() {
   const navigate = useNavigate()
   const { business } = useAuthStore()
   const {
-    items, subtotal, tableId, existingOrderId, orderType, customerName, customerPhone, notes, businessId,
-    setOrderType, setCustomerName, setCustomerPhone, setNotes,
+    items, subtotal, tableId, existingOrderId, orderType, customerName, customerPhone, notes, businessId, studentPass,
+    setOrderType, setCustomerName, setCustomerPhone, setNotes, setStudentPass,
     removeItem, updateItemQuantity, clearCart,
   } = useCart()
   const effectiveBusinessId = business?.id || businessId || new URLSearchParams(window.location.search).get('businessId') || ''
   const [loading, setLoading] = useState(false)
   const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'CARD'>('CASH')
+  const [publicBusiness, setPublicBusiness] = useState<any>(null)
+  const [studentCodeInput, setStudentCodeInput] = useState('')
+  const [showQrScanner, setShowQrScanner] = useState(false)
 
-  const taxRate = business?.taxRate || 15
-  const serviceChargeRate = business?.serviceChargeRate || 10
-  const tax = subtotal * (taxRate / 100)
-  const serviceCharge = orderType === 'DINE_IN' ? subtotal * (serviceChargeRate / 100) : 0
-  const total = subtotal + tax + serviceCharge
+  useEffect(() => {
+    if (business) {
+      setPublicBusiness(business)
+      return
+    }
+    const endpoint = effectiveBusinessId ? `/api/settings/public/${effectiveBusinessId}` : '/api/settings/public'
+    fetch(endpoint)
+      .then(r => r.json())
+      .then(setPublicBusiness)
+      .catch(() => {})
+  }, [business, effectiveBusinessId])
+
+  useEffect(() => {
+    const qrParam = new URLSearchParams(window.location.search).get('studentQr')
+    if (qrParam && !studentPass) {
+      handleVerifyStudent(qrParam)
+    }
+  }, [])
+
+  const handleVerifyStudent = async (code: string) => {
+    if (!code.trim()) return
+    try {
+      const res = await api.verifyStudentQr(code.trim(), effectiveBusinessId || undefined)
+      if (res.valid && res.student) {
+        setStudentPass(res.student)
+        setStudentCodeInput(res.student.qrToken)
+        toast.success(`Student discount applied: ${res.student.discountPercent}% off!`)
+      }
+    } catch (err: any) {
+      toast.error(err?.response?.data?.error || 'Invalid student QR code')
+    }
+  }
+
+  const currencyLabel = (publicBusiness?.currency || business?.currency || 'USD') === 'USD' ? '$' : (publicBusiness?.currency || '$')
+  const taxRate = publicBusiness?.taxRate ?? business?.taxRate ?? 8
+  const serviceChargeRate = publicBusiness?.serviceChargeRate ?? business?.serviceChargeRate ?? 0
+  const discountPercent = studentPass ? studentPass.discountPercent : 0
+  const discountAmount = Number(((subtotal * discountPercent) / 100).toFixed(2))
+  const discountedSubtotal = Math.max(0, subtotal - discountAmount)
+  const tax = Number((discountedSubtotal * (taxRate / 100)).toFixed(2))
+  const serviceCharge = orderType === 'DINE_IN' ? Number((discountedSubtotal * (serviceChargeRate / 100)).toFixed(2)) : 0
+  const total = Number((discountedSubtotal + tax + serviceCharge).toFixed(2))
 
   const handleSubmitOrder = async () => {
     if (items.length === 0) {
@@ -57,9 +98,10 @@ export default function CartPage() {
           items: itemsData,
           tableId,
           type: orderType,
-          customerName: customerName || undefined,
-          customerPhone: customerPhone || undefined,
+          customerName: customerName || studentPass?.fullName || undefined,
+          customerPhone: customerPhone || studentPass?.phone || undefined,
           notes: notes || undefined,
+          studentQrToken: studentPass?.qrToken || undefined,
           businessId: effectiveBusinessId,
         }
         const order = await api.createOrder(orderData)
@@ -216,10 +258,67 @@ export default function CartPage() {
           ))}
         </div>
 
+        {/* Student Membership QR Discount */}
+        <div className="bg-white rounded-3xl p-5 border border-surface-100 shadow-soft space-y-3">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <GraduationCap size={18} className="text-orange-500" />
+              <span className="text-sm font-bold text-surface-700">Flame Student Membership QR</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => navigate(`/student-pass${effectiveBusinessId ? `?businessId=${effectiveBusinessId}` : ''}`)}
+              className="text-xs font-semibold text-orange-600 hover:underline"
+            >
+              Get QR Pass
+            </button>
+          </div>
+          {studentPass ? (
+            <div className="flex items-center justify-between rounded-2xl bg-emerald-50 border border-emerald-200 px-3.5 py-2.5">
+              <div>
+                <p className="text-sm font-bold text-emerald-800">{studentPass.fullName} ({studentPass.discountPercent}% OFF)</p>
+                <p className="text-xs text-emerald-700 font-mono">{studentPass.qrToken}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => { setStudentPass(null); setStudentCodeInput('') }}
+                className="p-1.5 rounded-xl hover:bg-emerald-100 text-emerald-700"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          ) : (
+            <div className="flex gap-2">
+              <input
+                type="text"
+                value={studentCodeInput}
+                onChange={e => setStudentCodeInput(e.target.value)}
+                placeholder="Enter or scan FLAME-STU-..."
+                className="input-field flex-1 text-sm font-mono"
+                dir="ltr"
+              />
+              <button
+                type="button"
+                onClick={() => handleVerifyStudent(studentCodeInput)}
+                className="px-3.5 py-2 rounded-xl bg-surface-800 text-white text-xs font-semibold hover:bg-surface-700"
+              >
+                Apply
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowQrScanner(true)}
+                className="px-3 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold flex items-center gap-1"
+              >
+                <QrCode size={15} /> Scan
+              </button>
+            </div>
+          )}
+        </div>
+
         {/* Notes & Payment */}
         <div className="bg-white rounded-3xl p-5 border border-surface-100 shadow-soft space-y-4">
           <div>
-            <label className="block text-sm font-bold text-surface-600 mb-2">ملاحظات</label>
+            <label className="block text-sm font-bold text-surface-600 mb-2">{t('menu_customer.notes')}</label>
             <textarea
               value={notes}
               onChange={e => setNotes(e.target.value)}
@@ -234,22 +333,28 @@ export default function CartPage() {
           <div className="space-y-2.5">
             <div className="flex justify-between text-sm text-surface-500">
               <span>{t('menu_customer.subtotal')}</span>
-              <span>{subtotal.toFixed(2)} د.ج</span>
+              <span>{currencyLabel}{subtotal.toFixed(2)}</span>
             </div>
+            {discountAmount > 0 && (
+              <div className="flex justify-between text-sm text-emerald-600 font-semibold">
+                <span>Student Discount ({discountPercent}%)</span>
+                <span>-{currencyLabel}{discountAmount.toFixed(2)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-sm text-surface-500">
-              <span>الضريبة ({taxRate}%)</span>
-              <span>{tax.toFixed(2)} د.ج</span>
+              <span>{t('menu_customer.tax')} ({taxRate}%)</span>
+              <span>{currencyLabel}{tax.toFixed(2)}</span>
             </div>
             {serviceCharge > 0 && (
               <div className="flex justify-between text-sm text-surface-500">
-                <span>خدمة ({serviceChargeRate}%)</span>
-                <span>{serviceCharge.toFixed(2)} د.ج</span>
+                <span>{t('menu_customer.service')} ({serviceChargeRate}%)</span>
+                <span>{currencyLabel}{serviceCharge.toFixed(2)}</span>
               </div>
             )}
             <div className="divider" />
             <div className="flex justify-between font-bold text-lg">
               <span className="text-surface-800">{t('menu_customer.total')}</span>
-              <span className="text-gradient">{total.toFixed(2)} د.ج</span>
+              <span className="text-gradient">{currencyLabel}{total.toFixed(2)}</span>
             </div>
           </div>
         </div>
@@ -301,10 +406,15 @@ export default function CartPage() {
             {loading ? t('loading') : t('menu_customer.place_order')}
           </span>
           <span className="bg-white/20 backdrop-blur-sm px-4 py-1.5 rounded-xl text-sm">
-            {total.toFixed(2)} د.ج
+            {currencyLabel}{total.toFixed(2)}
           </span>
         </button>
       </div>
+      <StudentQrScannerModal
+        isOpen={showQrScanner}
+        onClose={() => setShowQrScanner(false)}
+        onDetected={handleVerifyStudent}
+      />
     </div>
   )
 }

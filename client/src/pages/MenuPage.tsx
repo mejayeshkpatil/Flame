@@ -19,6 +19,7 @@ export default function MenuPage() {
   const urlBusinessId = searchParams.get('businessId') || ''
   const tableId = searchParams.get('tableId')
   const existingOrderParam = searchParams.get('existingOrderId')
+  const studentQrParam = searchParams.get('studentQr')
   const [businessId, setBusinessId] = useState(urlBusinessId)
   const [businessName, setBusinessName] = useState('')
   const [categories, setCategories] = useState<MenuCategory[]>([])
@@ -27,12 +28,25 @@ export default function MenuPage() {
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null)
   const [itemModifiers, setItemModifiers] = useState<Record<string, string[]>>({})
   const [itemNotes, setItemNotes] = useState('')
-  const { addItem, itemCount, setTableId, setBusinessId: setCartBusinessId, setExistingOrderId } = useCart()
+  const { addItem, itemCount, setTableId, setBusinessId: setCartBusinessId, setExistingOrderId, studentPass, setStudentPass } = useCart()
 
   useEffect(() => {
     if (tableId) setTableId(tableId)
     if (existingOrderParam) setExistingOrderId(existingOrderParam)
   }, [tableId, existingOrderParam, setTableId, setExistingOrderId])
+
+  useEffect(() => {
+    if (studentQrParam) {
+      api.verifyStudentQr(studentQrParam, businessId || undefined)
+        .then((res) => {
+          if (res.valid && res.student) {
+            setStudentPass(res.student)
+            toast.success(`Student pass active: ${res.student.discountPercent}% off!`)
+          }
+        })
+        .catch(() => {})
+    }
+  }, [studentQrParam, businessId])
 
   useEffect(() => {
     if (tableId && businessId && isOnline && !existingOrderParam) {
@@ -133,7 +147,7 @@ export default function MenuPage() {
     <div className="min-h-screen bg-surface-50 max-w-lg mx-auto pb-28">
       {/* Header */}
       <div className="sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-surface-100">
-        <div className="bg-gradient-to-br from-primary-700 via-primary-600 to-emerald-600 px-5 pt-5 pb-7">
+        <div className="bg-gradient-to-br from-orange-600 via-red-600 to-amber-600 px-5 pt-5 pb-7">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-2">
               {tableId && (
@@ -177,7 +191,12 @@ export default function MenuPage() {
           </div>
           <div className="text-center">
             <h1 className="font-bold text-xl text-white">{t('menu_customer.title')}</h1>
-            {businessName && <p className="text-sm text-emerald-100/80 mt-0.5">{businessName}</p>}
+            {businessName && <p className="text-sm text-orange-100/80 mt-0.5">{businessName}</p>}
+            {studentPass && (
+              <div className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold text-white">
+                <span>🎓 {studentPass.fullName} · {studentPass.discountPercent}% Student Discount Active</span>
+              </div>
+            )}
           </div>
         </div>
 

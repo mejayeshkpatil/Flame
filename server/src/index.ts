@@ -26,6 +26,7 @@ import backupRoutes from './routes/backups'
 import invoiceRoutes from './routes/invoices'
 import paymentRoutes from './routes/payments'
 import loyaltyRoutes from './routes/loyalty'
+import studentRoutes from './routes/students'
 import { apiLimiter, authLimiter } from './middleware/rateLimiter'
 import { sanitizeInput } from './middleware/sanitize'
 import { initSentry, setupSentryErrorHandler } from './sentry'
@@ -123,11 +124,12 @@ app.use('/api/backups', backupRoutes)
 app.use('/api/invoices', invoiceRoutes)
 app.use('/api/payments', paymentRoutes)
 app.use('/api/loyalty', loyaltyRoutes)
+app.use('/api/students', studentRoutes)
 
 // Swagger documentation
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {
   customCss: '.swagger-ui .topbar { display: none }',
-  customSiteTitle: 'RestaurantOS API Docs',
+  customSiteTitle: 'Flame API Docs',
 }))
 app.get('/api/docs.json', (_req, res) => {
   res.setHeader('Content-Type', 'application/json')

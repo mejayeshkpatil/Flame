@@ -39,6 +39,7 @@
     "react-router-dom": "^6.22.3",
     "react-to-print": "^2.15.1",
     "recharts": "^2.12.2",
+    "restaurantos": "file:..",
     "socket.io-client": "^4.7.4",
     "zustand": "^4.5.2"
   },
@@ -52,11 +53,11 @@
     "@typescript-eslint/eslint-plugin": "^7.2.0",
     "@typescript-eslint/parser": "^7.2.0",
     "@vitejs/plugin-react": "^4.2.1",
-    "@vitest/coverage-v8": "^4.1.6",
+    "@vitest/coverage-v8": "^3.2.4",
     "autoprefixer": "^10.4.18",
     "eslint": "^8.57.0",
     "eslint-plugin-react-hooks": "^4.6.0",
-    "jsdom": "^29.1.1",
+    "jsdom": "^26.1.0",
     "msw": "^2.14.6",
     "playwright": "^1.60.0",
     "postcss": "^8.4.35",
@@ -64,6 +65,6 @@
     "typescript": "^5.2.2",
     "vite": "^5.1.6",
     "vite-plugin-pwa": "^0.19.2",
-    "vitest": "^4.1.6"
+    "vitest": "^3.2.4"
   }
 }

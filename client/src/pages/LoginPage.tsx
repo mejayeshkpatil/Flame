@@ -2,11 +2,11 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import toast from 'react-hot-toast'
-import { UtensilsCrossed, Eye, EyeOff, LogIn, Lock, Mail, ChefHat, Sparkles } from 'lucide-react'
+import { Flame, Eye, EyeOff, LogIn, Lock, Mail, ChefHat, Sparkles } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 
 export default function LoginPage() {
-  const [email, setEmail] = useState('admin@cafe.com')
+  const [email, setEmail] = useState('admin@flame.rest')
   const [password, setPassword] = useState('admin123')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
@@ -29,7 +29,7 @@ export default function LoginPage() {
       toast.success(t('login.success'))
       navigate(from, { replace: true })
     } catch (err: any) {
-      toast.error(err.message || 'فشل تسجيل الدخول')
+      toast.error(err.message || 'Login failed')
     } finally {
       setLoading(false)
     }
@@ -47,8 +47,8 @@ export default function LoginPage() {
       <div className="w-full max-w-md relative">
         {/* Logo & Brand */}
         <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 mb-5 rounded-3xl bg-gradient-to-br from-emerald-400 to-primary-600 shadow-2xl shadow-emerald-500/25 animate-bounce-in">
-            <UtensilsCrossed size={36} className="text-white" />
+          <div className="inline-flex items-center justify-center w-20 h-20 mb-5 rounded-3xl bg-gradient-to-br from-orange-500 to-red-600 shadow-2xl shadow-orange-500/25 animate-bounce-in">
+            <Flame size={36} className="text-white" />
           </div>
           <h1 className="text-3xl font-bold text-white tracking-tight">{t('app.name')}</h1>
           <div className="flex items-center justify-center gap-1.5 mt-2">
@@ -61,12 +61,12 @@ export default function LoginPage() {
         {/* Login Card */}
         <div className="bg-white/5 backdrop-blur-xl rounded-4xl p-8 border border-white/10 shadow-2xl">
           <div className="flex items-center gap-3 mb-7">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-primary-500 to-emerald-500 flex items-center justify-center shadow-lg">
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center shadow-lg">
               <ChefHat size={18} className="text-white" />
             </div>
             <div>
               <h2 className="text-lg font-bold text-white">{t('login.title')}</h2>
-              <p className="text-xs text-surface-400">أهلاً بعودتك</p>
+              <p className="text-xs text-surface-400">Flame Staff Portal</p>
             </div>
           </div>
 
@@ -80,7 +80,7 @@ export default function LoginPage() {
                   value={email}
                   onChange={e => setEmail(e.target.value)}
                   className="w-full bg-white/5 border-2 border-white/10 rounded-2xl py-3.5 pr-12 pl-4 text-white placeholder-surface-500 focus:outline-none focus:border-primary-500 focus:bg-white/10 transition-all duration-200"
-                  placeholder="admin@cafe.com"
+                  placeholder="admin@flame.rest"
                   dir="ltr"
                 />
               </div>
@@ -111,7 +111,7 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-gradient-to-l from-primary-600 to-emerald-500 hover:from-primary-700 hover:to-emerald-600 disabled:from-primary-800 disabled:to-emerald-800 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-2xl transition-all duration-200 active:scale-[0.98] shadow-lg shadow-emerald-500/20 hover:shadow-emerald-500/30 flex items-center justify-center gap-2.5 text-base"
+              className="w-full bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-2xl transition-all duration-200 active:scale-[0.98] shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2.5 text-base"
             >
               {loading ? (
                 <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
@@ -130,12 +130,22 @@ export default function LoginPage() {
               <Sparkles size={12} className="text-amber-400" />
               {t('login.test_credentials')}
             </p>
-            <div className="space-y-1 text-xs text-surface-500">
+            <div className="space-y-1.5 text-xs text-surface-400">
               <p className="flex items-center gap-2">
-                <span className="badge bg-emerald-500/20 text-emerald-300 border-0">{t('roles.ADMIN')}</span>
-                <span dir="ltr" className="text-surface-300">admin@cafe.com</span>
+                <span className="badge bg-orange-500/20 text-orange-300 border-0">{t('roles.ADMIN')}</span>
+                <span dir="ltr" className="text-surface-200">admin@flame.rest</span>
                 <span className="text-surface-500">/</span>
-                <span dir="ltr" className="text-surface-300">admin123</span>
+                <span dir="ltr" className="text-surface-200">admin123</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="badge bg-emerald-500/20 text-emerald-300 border-0">{t('roles.CASHIER')}</span>
+                <button type="button" onClick={() => { setEmail('cashier@flame.rest'); setPassword('cashier123') }} className="text-surface-300 hover:text-white underline" dir="ltr">cashier@flame.rest</button>
+                <span className="text-surface-500">/ cashier123</span>
+              </p>
+              <p className="flex items-center gap-2">
+                <span className="badge bg-amber-500/20 text-amber-300 border-0">{t('roles.CHEF')}</span>
+                <button type="button" onClick={() => { setEmail('chef@flame.rest'); setPassword('chef123') }} className="text-surface-300 hover:text-white underline" dir="ltr">chef@flame.rest</button>
+                <span className="text-surface-500">/ chef123</span>
               </p>
             </div>
           </div>

@@ -3,8 +3,7 @@ import { useAuthStore } from '../../store/authStore'
 import {
   LayoutDashboard, Menu, ShoppingBag, Table2, Users, Wifi,
   BarChart3, CalendarDays, Settings, LogOut, ChefHat, Bell,
-  CreditCard, Clock, TrendingDown, UserCog, X, ChevronLeft,
-  UtensilsCrossed,
+  CreditCard, Clock, TrendingDown, UserCog, X, Flame, GraduationCap,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { getSocket } from '../../services/socket'
@@ -18,6 +17,7 @@ const navItems: { to: string; icon: any; label: string; end?: boolean; roles?: s
   { to: '/admin/orders', icon: ShoppingBag, label: 'nav.orders' },
   { to: '/admin/menu', icon: Menu, label: 'nav.menu', roles: ['ADMIN', 'MANAGER'] },
   { to: '/admin/tables', icon: Table2, label: 'nav.tables' },
+  { to: '/admin/students', icon: GraduationCap, label: 'nav.students' },
   { to: '/admin/reservations', icon: CalendarDays, label: 'nav.reservations' },
   { to: '/admin/employees', icon: Users, label: 'nav.employees' },
   { to: '/admin/shifts', icon: Clock, label: 'nav.shifts' },
@@ -92,8 +92,10 @@ export default function AdminLayout() {
             </svg>
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-primary-500 flex items-center justify-center text-white font-bold text-xs">R</div>
-            <span className="font-bold text-sm text-surface-50">{business?.nameAr || business?.name || 'RestaurantOS'}</span>
+            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white font-bold text-xs">
+              <Flame size={15} />
+            </div>
+            <span className="font-bold text-sm text-surface-50">{business?.name || 'Flame'}</span>
           </div>
           <button
             onClick={() => setNotifications([])}
@@ -123,11 +125,11 @@ export default function AdminLayout() {
           <div className="p-4 border-b border-surface-700/50">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 flex items-center justify-center text-white font-bold shadow-glow">
-                  <UtensilsCrossed size={18} />
+                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white font-bold shadow-lg">
+                  <Flame size={20} />
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h2 className="font-bold text-sm text-surface-50 truncate">{business?.nameAr || business?.name || 'RestaurantOS'}</h2>
+                  <h2 className="font-bold text-sm text-surface-50 truncate">{business?.name || 'Flame'}</h2>
                   <p className="text-xs text-surface-400 truncate">{user?.name}</p>
                 </div>
               </div>

@@ -24,10 +24,15 @@ router.post('/login', async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'Email or PIN required' })
     }
 
-    const user = await prisma.user.findUnique({
-      where: { email },
-      include: { business: true },
-    })
+    const user = email
+      ? await prisma.user.findUnique({
+          where: { email },
+          include: { business: true },
+        })
+      : await prisma.user.findFirst({
+          where: { pin: String(pin) },
+          include: { business: true },
+        })
 
     if (!user || !user.isActive) {
       return res.status(401).json({ error: 'Invalid credentials' })

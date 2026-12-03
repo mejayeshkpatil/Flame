@@ -1,5 +1,5 @@
 import React, { createContext, useContext, useState, useCallback } from 'react'
-import { MenuItem, CartItem } from '../types'
+import { MenuItem, CartItem, StudentMember } from '../types'
 
 interface CartContextType {
   items: CartItem[]
@@ -10,6 +10,7 @@ interface CartContextType {
   customerName: string
   customerPhone: string
   notes: string
+  studentPass: StudentMember | null
   setBusinessId: (id: string) => void
   setTableId: (id: string | null) => void
   setExistingOrderId: (id: string | null) => void
@@ -17,6 +18,7 @@ interface CartContextType {
   setCustomerName: (name: string) => void
   setCustomerPhone: (phone: string) => void
   setNotes: (notes: string) => void
+  setStudentPass: (student: StudentMember | null) => void
   addItem: (menuItem: MenuItem, quantity?: number, modifiers?: Record<string, string[]>, notes?: string) => void
   removeItem: (index: number) => void
   updateItemQuantity: (index: number, quantity: number) => void
@@ -36,6 +38,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
   const [customerName, setCustomerName] = useState('')
   const [customerPhone, setCustomerPhone] = useState('')
   const [notes, setNotes] = useState('')
+  const [studentPass, setStudentPass] = useState<StudentMember | null>(null)
 
   const addItem = useCallback(
     (menuItem: MenuItem, quantity = 1, selectedModifiers: Record<string, string[]> = {}, itemNotes?: string) => {
@@ -106,6 +109,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         customerName,
         customerPhone,
         notes,
+        studentPass,
         setBusinessId,
         setTableId,
         setExistingOrderId,
@@ -113,6 +117,7 @@ export function CartProvider({ children }: { children: React.ReactNode }) {
         setCustomerName,
         setCustomerPhone,
         setNotes,
+        setStudentPass,
         addItem,
         removeItem,
         updateItemQuantity,

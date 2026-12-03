@@ -20,15 +20,15 @@ function renderLoginPage() {
 describe('LoginPage', () => {
   it('renders the login form', () => {
     renderLoginPage()
-    expect(screen.getByPlaceholderText('admin@cafe.com')).toBeInTheDocument()
+    expect(screen.getByPlaceholderText('admin@flame.rest')).toBeInTheDocument()
     expect(screen.getByPlaceholderText('••••••••')).toBeInTheDocument()
-    const submitButton = screen.getByRole('button', { name: /تسجيل الدخول/i })
+    const submitButton = screen.getByRole('button', { name: /Sign in/i })
     expect(submitButton).toBeInTheDocument()
   })
 
   it('shows test credentials hint', () => {
     renderLoginPage()
-    const hintTexts = screen.getAllByText(/admin@cafe.com/)
+    const hintTexts = screen.getAllByText(/admin@flame.rest/)
     expect(hintTexts.length).toBeGreaterThanOrEqual(1)
     const admin123Texts = screen.getAllByText(/admin123/)
     expect(admin123Texts.length).toBeGreaterThanOrEqual(1)
@@ -36,16 +36,16 @@ describe('LoginPage', () => {
 
   it('has pre-filled email and password', () => {
     renderLoginPage()
-    const emailInput = screen.getByPlaceholderText('admin@cafe.com') as HTMLInputElement
+    const emailInput = screen.getByPlaceholderText('admin@flame.rest') as HTMLInputElement
     const passwordInput = screen.getByPlaceholderText('••••••••') as HTMLInputElement
-    expect(emailInput.value).toBe('admin@cafe.com')
+    expect(emailInput.value).toBe('admin@flame.rest')
     expect(passwordInput.value).toBe('admin123')
   })
 
   it('allows typing in email field', async () => {
     const user = userEvent.setup()
     renderLoginPage()
-    const emailInput = screen.getByPlaceholderText('admin@cafe.com')
+    const emailInput = screen.getByPlaceholderText('admin@flame.rest')
     await user.clear(emailInput)
     await user.type(emailInput, 'test@test.com')
     expect(emailInput).toHaveValue('test@test.com')
@@ -77,18 +77,18 @@ describe('LoginPage', () => {
 
   it('renders the logo and app name', () => {
     renderLoginPage()
-    expect(screen.getByText('RestaurantOS')).toBeInTheDocument()
+    expect(screen.getByText('Flame')).toBeInTheDocument()
   })
 
   it('renders the login heading', () => {
     renderLoginPage()
-    const heading = screen.getByRole('heading', { level: 2, name: 'تسجيل الدخول' })
+    const heading = screen.getByRole('heading', { level: 2, name: 'Login' })
     expect(heading).toBeInTheDocument()
   })
 
   it('submit button is enabled by default', () => {
     renderLoginPage()
-    const submitButton = screen.getByRole('button', { name: /تسجيل الدخول/i })
+    const submitButton = screen.getByRole('button', { name: /Sign in/i })
     expect(submitButton).not.toBeDisabled()
   })
 })

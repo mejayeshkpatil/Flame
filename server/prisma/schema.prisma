@@ -19,6 +19,8 @@ model Business {
   wifiVoucherEnabled Boolean @default(true)
   autoPrintOrders   Boolean  @default(false)
   kitchenDisplayEnabled Boolean @default(true)
+  studentProgramEnabled Boolean @default(true)
+  studentDiscountPercent Float @default(15.0)
   createdAt         DateTime @default(now())
   updatedAt         DateTime @updatedAt
   users             User[]
@@ -26,6 +28,7 @@ model Business {
   tables            Table[]
   shifts            Shift[]
   wifiQrCodes       WifiQrCode[]
+  studentMembers    StudentMember[]
 }
 
 model User {
@@ -142,6 +145,12 @@ model Order {
   tax           Float       @default(0)
   serviceCharge Float       @default(0)
   discount      Float       @default(0)
+  discountPercent Float     @default(0)
+  discountReason String?
+  amountTendered Float?
+  changeDue     Float?
+  studentMemberId String?
+  studentMember StudentMember? @relation(fields: [studentMemberId], references: [id])
   total         Float       @default(0)
   notes         String?
   isOnlineOrder Boolean     @default(false)
@@ -322,4 +331,24 @@ model AuditLog {
   details     String?  // JSON string with extra info
   ipAddress   String?
   createdAt   DateTime @default(now())
+}
+
+model StudentMember {
+  id              String    @id @default(uuid())
+  businessId      String
+  business        Business  @relation(fields: [businessId], references: [id])
+  fullName        String
+  studentIdNumber String
+  university      String?
+  email           String?
+  phone           String
+  qrToken         String    @unique
+  discountPercent Float     @default(15.0)
+  status          String    @default("ACTIVE") // ACTIVE, SUSPENDED
+  expiresAt       DateTime?
+  totalOrders     Int       @default(0)
+  totalSaved      Float     @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  orders          Order[]
 }

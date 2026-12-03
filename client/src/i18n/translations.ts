@@ -3,8 +3,8 @@ export type Language = 'ar' | 'fr' | 'en'
 export const translations: Record<Language, Record<string, string>> = {
   ar: {
     // General
-    'app.name': 'RestaurantOS',
-    'app.tagline': 'نظام إدارة المطاعم والمقاهي',
+    'app.name': 'فليم — Flame',
+    'app.tagline': 'نظام إدارة مطعم فليم',
     'loading': 'جاري التحميل...',
     'save': 'حفظ',
     'cancel': 'إلغاء',
@@ -21,8 +21,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'no': 'لا',
     'confirm_delete': 'هل أنت متأكد من الحذف؟',
     'no_data': 'لا توجد بيانات',
-    'currency': 'د.ج',
-    'currency_code': 'DZD',
+    'currency': '$',
+    'currency_code': 'USD',
 
     // Auth
     'login': 'تسجيل الدخول',
@@ -31,7 +31,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'login.email': 'البريد الإلكتروني',
     'login.password': 'كلمة المرور',
     'login.button': 'تسجيل الدخول',
-    'login.test_credentials': 'للاختبار: admin@cafe.com / admin123',
+    'login.test_credentials': 'للاختبار: admin@flame.rest / admin123',
     'login.success': 'تم تسجيل الدخول بنجاح',
     'logout': 'تسجيل خروج',
 
@@ -40,6 +40,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'nav.menu': 'إدارة القائمة',
     'nav.orders': 'الطلبات',
     'nav.tables': 'الطاولات',
+    'nav.students': 'نادي الطلاب',
     'nav.employees': 'الموظفين',
     'nav.wifi': 'WiFi',
     'nav.reports': 'التقارير',
@@ -293,8 +294,8 @@ export const translations: Record<Language, Record<string, string>> = {
   },
 
   fr: {
-    'app.name': 'RestaurantOS',
-    'app.tagline': 'Système de gestion de restaurant et café',
+    'app.name': 'Flame',
+    'app.tagline': 'Système de gestion de restaurant Flame',
     'loading': 'Chargement...',
     'save': 'Enregistrer',
     'cancel': 'Annuler',
@@ -311,8 +312,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'no': 'Non',
     'confirm_delete': 'Êtes-vous sûr de vouloir supprimer ?',
     'no_data': 'Aucune donnée',
-    'currency': 'DA',
-    'currency_code': 'DZD',
+    'currency': '$',
+    'currency_code': 'USD',
 
     'login': 'Connexion',
     'login.title': 'Connexion',
@@ -320,7 +321,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'login.email': 'Email',
     'login.password': 'Mot de passe',
     'login.button': 'Se connecter',
-    'login.test_credentials': 'Test: admin@cafe.com / admin123',
+    'login.test_credentials': 'Test: admin@flame.rest / admin123',
     'login.success': 'Connecté avec succès',
     'logout': 'Déconnexion',
 
@@ -328,6 +329,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'nav.menu': 'Gestion du menu',
     'nav.orders': 'Commandes',
     'nav.tables': 'Tables',
+    'nav.students': 'Club Étudiant',
     'nav.employees': 'Employés',
     'nav.wifi': 'WiFi',
     'nav.reports': 'Rapports',
@@ -567,8 +569,8 @@ export const translations: Record<Language, Record<string, string>> = {
   },
 
   en: {
-    'app.name': 'RestaurantOS',
-    'app.tagline': 'Restaurant & Cafe Management System',
+    'app.name': 'Flame',
+    'app.tagline': 'Flame Restaurant, POS & Kitchen System',
     'loading': 'Loading...',
     'save': 'Save',
     'cancel': 'Cancel',
@@ -585,8 +587,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'no': 'No',
     'confirm_delete': 'Are you sure?',
     'no_data': 'No data',
-    'currency': 'DA',
-    'currency_code': 'DZD',
+    'currency': '$',
+    'currency_code': 'USD',
 
     'login': 'Login',
     'login.title': 'Login',
@@ -594,7 +596,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'login.email': 'Email',
     'login.password': 'Password',
     'login.button': 'Sign in',
-    'login.test_credentials': 'Test: admin@cafe.com / admin123',
+    'login.test_credentials': 'Demo: admin@flame.rest / admin123',
     'login.success': 'Logged in successfully',
     'logout': 'Logout',
 
@@ -602,6 +604,7 @@ export const translations: Record<Language, Record<string, string>> = {
     'nav.menu': 'Menu Management',
     'nav.orders': 'Orders',
     'nav.tables': 'Tables',
+    'nav.students': 'Student Club',
     'nav.employees': 'Employees',
     'nav.wifi': 'WiFi',
     'nav.reports': 'Reports',

@@ -39,6 +39,23 @@ export const authenticate = (req: AuthRequest, res: Response, next: NextFunction
 }
 
 /**
+ * Attach `req.user` when a valid Bearer token is present, without blocking
+ * unauthenticated customer requests.
+ */
+export const optionalAuthenticate = (req: AuthRequest, _res: Response, next: NextFunction) => {
+  const authHeader = req.headers.authorization
+  if (authHeader?.startsWith('Bearer ')) {
+    const token = authHeader.split(' ')[1]
+    try {
+      req.user = jwt.verify(token, JWT_SECRET) as AuthPayload
+    } catch {
+      // Treat invalid/expired token on public order endpoint as guest checkout
+    }
+  }
+  next()
+}
+
+/**
  * Middleware factory that restricts access to specified roles.
  * Must be used after `authenticate` middleware.
  * Returns 403 if user role is not in the allowed list.
