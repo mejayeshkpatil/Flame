@@ -36,7 +36,7 @@ export default function LoginPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-surface-950 via-primary-950 to-surface-950 flex items-center justify-center p-5" dir="auto">
+    <div className="min-h-screen bg-gradient-to-br from-surface-950 via-primary-950 to-surface-950 flex items-center justify-center p-5" dir="ltr">
       {/* Decorative background */}
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
         <div className="absolute -top-40 -right-40 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl" />
@@ -74,12 +74,12 @@ export default function LoginPage() {
             <div>
               <label className="text-sm text-surface-300 mb-2 block font-medium">{t('login.email')}</label>
               <div className="relative group">
-                <Mail size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-500 group-focus-within:text-primary-400 transition-colors" />
+                <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-500 group-focus-within:text-primary-400 transition-colors" />
                 <input
                   type="email"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
-                  className="w-full bg-white/5 border-2 border-white/10 rounded-2xl py-3.5 pr-12 pl-4 text-white placeholder-surface-500 focus:outline-none focus:border-primary-500 focus:bg-white/10 transition-all duration-200"
+                  className="w-full bg-white/5 border-2 border-white/10 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-surface-500 focus:outline-none focus:border-primary-500 focus:bg-white/10 transition-all duration-200"
                   placeholder="admin@flame.rest"
                   dir="ltr"
                 />
@@ -89,19 +89,19 @@ export default function LoginPage() {
             <div>
               <label className="text-sm text-surface-300 mb-2 block font-medium">{t('login.password')}</label>
               <div className="relative group">
-                <Lock size={16} className="absolute right-4 top-1/2 -translate-y-1/2 text-surface-500 group-focus-within:text-primary-400 transition-colors" />
+                <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-500 group-focus-within:text-primary-400 transition-colors" />
                 <input
                   type={showPassword ? 'text' : 'password'}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  className="w-full bg-white/5 border-2 border-white/10 rounded-2xl py-3.5 pr-12 pl-12 text-white placeholder-surface-500 focus:outline-none focus:border-primary-500 focus:bg-white/10 transition-all duration-200"
+                  className="w-full bg-white/5 border-2 border-white/10 rounded-2xl py-3.5 pl-12 pr-12 text-white placeholder-surface-500 focus:outline-none focus:border-primary-500 focus:bg-white/10 transition-all duration-200"
                   placeholder="••••••••"
                   dir="ltr"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-500 hover:text-surface-300 transition-colors p-1"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-500 hover:text-surface-300 transition-colors p-1"
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>

@@ -72,11 +72,11 @@ export default function ConsumerHomePage() {
       await fetch('/api/orders/call-waiter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tableId, businessId, message: 'طلب مساعدة' }),
+        body: JSON.stringify({ tableId, businessId, message: 'Assistance requested' }),
       })
-      toast.success('تم استدعاء النادل!')
+      toast.success('Waiter has been notified!')
     } catch {
-      toast.error('فشل استدعاء النادل')
+      toast.error('Could not reach waiter')
     }
   }
 

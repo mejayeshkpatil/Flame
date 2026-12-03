@@ -25,7 +25,7 @@ function getCachedOrders(): Order[] {
 }
 
 export default function KitchenPage() {
-  const { t } = useTranslation()
+  const { t, pick, language } = useTranslation()
   const isOnline = useNetworkStatus()
   const [orders, setOrders] = useState<Order[]>([])
   const [loading, setLoading] = useState(true)
@@ -103,9 +103,9 @@ export default function KitchenPage() {
           }
         }
         if (!navigator.onLine) {
-          toast('وضع عدم الاتصال - تعمل الشاشة من البيانات المخزنة', { icon: '📡' })
+          toast('Offline mode — showing cached kitchen orders', { icon: '📡' })
         } else {
-          toast.error('فشل تحميل الطلبات')
+          toast.error('Failed to load orders')
         }
       })
       .finally(() => setLoading(false))
@@ -121,7 +121,7 @@ export default function KitchenPage() {
     try {
       await api.updateOrderItemStatus(orderId, itemId, status)
     } catch {
-      toast.error('فشل تحديث الحالة')
+      toast.error('Failed to update status')
     }
   }
 
@@ -164,7 +164,7 @@ export default function KitchenPage() {
           {!isOnline && (
             <span className="flex items-center gap-1 px-3 py-1.5 bg-red-600/20 text-red-400 rounded-xl text-sm">
               <WifiOff className="w-4 h-4" />
-              غير متصل
+              Offline
             </span>
           )}
           <span className="text-gray-400">{orders.length} {t('kitchen.active_orders')}</span>
@@ -191,10 +191,10 @@ export default function KitchenPage() {
                 <div>
                   <h2 className="text-xl font-bold">#{order.orderNumber}</h2>
                   <p className="text-sm text-gray-400">
-                    {order.table ? `طاولة ${order.table.number}` : order.customerName || 'طلب أونلاين'}
+                    {order.table ? `Table ${order.table.number}` : order.customerName || 'Online Order'}
                   </p>
                   <p className="text-xs text-gray-500">
-                    {new Date(order.createdAt).toLocaleTimeString('ar-SA')}
+                    {new Date(order.createdAt).toLocaleTimeString(language === 'ar' ? 'ar-SA' : 'en-US')}
                   </p>
                 </div>
                 <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(order.status)}`}>
@@ -207,7 +207,7 @@ export default function KitchenPage() {
                   <div key={item.id} className="flex items-center justify-between">
                     <div>
                       <span className="font-medium">{item.quantity}x </span>
-                      <span>{item.menuItem.nameAr || item.menuItem.name}</span>
+                      <span>{pick(item.menuItem.name, item.menuItem.nameAr)}</span>
                       {item.notes && (
                         <p className="text-xs text-yellow-400 mt-0.5">{item.notes}</p>
                       )}

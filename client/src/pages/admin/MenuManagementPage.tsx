@@ -151,8 +151,8 @@ export default function MenuManagementPage() {
         <div key={cat.id} className="card">
           <div className="flex items-center justify-between mb-4">
             <div>
-              <h3 className="font-bold">{cat.nameAr || cat.name}</h3>
-              <p className="text-sm text-gray-500">{cat.name}</p>
+              <h3 className="font-bold">{cat.name}</h3>
+              {cat.nameAr && <p className="text-sm text-gray-500">{cat.nameAr}</p>}
             </div>
             <div className="flex gap-2">
               <button onClick={() => { setEditingCategory(cat); setShowCategoryModal(true) }} className="p-2 hover:bg-gray-100 rounded-lg">
@@ -173,7 +173,7 @@ export default function MenuManagementPage() {
                   )}
                   <div>
                     <div className="flex items-center gap-2">
-                      <span className="font-medium">{item.nameAr || item.name}</span>
+                      <span className="font-medium">{item.name}</span>
                       {!item.isAvailable && (
                         <span className="text-xs bg-red-100 text-red-600 px-2 py-0.5 rounded-full">{t('menu.not_available')}</span>
                       )}
@@ -208,16 +208,16 @@ export default function MenuManagementPage() {
           <form onSubmit={handleSaveCategory} className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium mb-1">الاسم (عربي)</label>
-                <input name="nameAr" defaultValue={editingCategory?.nameAr || ''} className="input-field" required />
+                <label className="block text-sm font-medium mb-1">Name (Arabic)</label>
+                <input name="nameAr" defaultValue={editingCategory?.nameAr || ''} className="input-field" />
               </div>
               <div>
-                <label className="block text-sm font-medium mb-1">الاسم (إنجليزي)</label>
+                <label className="block text-sm font-medium mb-1">Name (English)</label>
                 <input name="name" defaultValue={editingCategory?.name || ''} className="input-field" required dir="ltr" />
               </div>
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">الترتيب</label>
+              <label className="block text-sm font-medium mb-1">Sort Order</label>
               <input name="sortOrder" type="number" defaultValue={editingCategory?.sortOrder || 0} className="input-field" />
             </div>
             <div className="flex gap-3">

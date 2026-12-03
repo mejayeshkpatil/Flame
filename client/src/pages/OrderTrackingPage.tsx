@@ -18,7 +18,7 @@ const steps = (t: any) => [
 ]
 
 export default function OrderTrackingPage() {
-  const { t } = useTranslation()
+  const { t, pick } = useTranslation()
   const { orderNumber } = useParams()
   const navigate = useNavigate()
   const [order, setOrder] = useState<Order | null>(null)
@@ -99,7 +99,7 @@ export default function OrderTrackingPage() {
           }
         }
       })
-      .catch(() => toast.error('فشل تحميل الطلب'))
+      .catch(() => toast.error('Failed to load order'))
       .finally(() => setLoading(false))
   }
 
@@ -113,9 +113,9 @@ export default function OrderTrackingPage() {
           if (prev && prev.status !== updatedOrder.status) {
             audioRef.current?.play().catch(() => {})
             const statusText: Record<string, string> = {
-              PREPARING: 'بدأ تحضير طلبك!',
-              READY: 'طلبك جاهز!',
-              DELIVERED: 'تم توصيل طلبك!',
+              PREPARING: 'Your order is being prepared!',
+              READY: 'Your order is ready!',
+              DELIVERED: 'Your order has been delivered!',
             }
             const msg = statusText[updatedOrder.status]
             if (msg) toast.success(msg, { duration: 5000 })
@@ -162,7 +162,7 @@ export default function OrderTrackingPage() {
       <div className="min-h-screen bg-surface-50 flex items-center justify-center">
         <div className="text-center">
           <div className="w-12 h-12 border-[3px] border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-surface-400">جاري التحميل...</p>
+          <p className="text-surface-400">Loading...</p>
         </div>
       </div>
     )
@@ -175,7 +175,7 @@ export default function OrderTrackingPage() {
           <Receipt className="w-10 h-10 text-surface-300" />
         </div>
         <h1 className="text-2xl font-bold text-surface-700 mb-1">{t('tracking.order_not_found')}</h1>
-        <p className="text-surface-400 mb-8">تأكد من رقم الطلب وحاول مرة أخرى</p>
+        <p className="text-surface-400 mb-8">Check your order number and try again</p>
         <button onClick={() => navigate('/menu')} className="btn-primary">
           {t('menu_customer.view_menu')}
         </button>
@@ -204,7 +204,7 @@ export default function OrderTrackingPage() {
         {/* Order Header */}
         <div className="bg-white rounded-3xl p-6 shadow-soft border border-surface-100 text-center animate-fade-in">
           <div className="text-5xl mb-4 animate-bounce-in">{statusEmojis[order.status] || '📋'}</div>
-          <h2 className="text-2xl font-bold text-surface-800">طلب <span className="text-primary-600">#{order.orderNumber}</span></h2>
+          <h2 className="text-2xl font-bold text-surface-800">Order <span className="text-primary-600">#{order.orderNumber}</span></h2>
           <p className="text-surface-400 mt-1.5 text-sm">
             {order.status === 'PENDING' && t('tracking.pending_msg')}
             {order.status === 'PREPARING' && t('tracking.preparing_msg')}
@@ -263,7 +263,7 @@ export default function OrderTrackingPage() {
         <div className="bg-white rounded-3xl p-6 shadow-soft border border-surface-100">
           <div className="flex items-center justify-between mb-5">
             <h3 className="font-bold text-surface-800">{t('tracking.order_items')}</h3>
-            <span className="text-xs text-surface-400">{order.items.length} صنف</span>
+            <span className="text-xs text-surface-400">{order.items.length} items</span>
           </div>
           <div className="space-y-3">
             {order.items.map(item => (
@@ -273,12 +273,12 @@ export default function OrderTrackingPage() {
                     {item.quantity}
                   </span>
                   <div>
-                    <p className="font-medium text-surface-800 text-sm">{item.menuItem.nameAr || item.menuItem.name}</p>
+                    <p className="font-medium text-surface-800 text-sm">{pick(item.menuItem.name, item.menuItem.nameAr)}</p>
                     {item.notes && <p className="text-[11px] text-surface-400 mt-0.5">{item.notes}</p>}
                   </div>
                 </div>
-                <div className="text-left">
-                  <p className="font-medium text-surface-700 text-sm">{(item.price * item.quantity).toFixed(2)} د.ج</p>
+                <div className="text-right">
+                  <p className="font-medium text-surface-700 text-sm">${(item.price * item.quantity).toFixed(2)}</p>
                   <span className={`text-[10px] px-2 py-0.5 rounded-lg font-medium ${
                     item.status === 'READY' ? 'bg-emerald-50 text-emerald-700' :
                     item.status === 'PREPARING' ? 'bg-blue-50 text-blue-700' :
@@ -296,7 +296,7 @@ export default function OrderTrackingPage() {
           <div className="divider mt-4 mb-4" />
           <div className="flex justify-between font-bold text-lg">
             <span className="text-surface-800">{t('menu_customer.total')}</span>
-            <span className="text-gradient">{order.total.toFixed(2)} د.ج</span>
+            <span className="text-gradient">${order.total.toFixed(2)}</span>
           </div>
         </div>
 
@@ -312,9 +312,9 @@ export default function OrderTrackingPage() {
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ tableId: order.tableId, businessId }),
                   })
-                  toast.success('تم استدعاء النادل!')
+                  toast.success('Waiter has been notified!')
                 } catch {
-                  toast.error('فشل استدعاء النادل')
+                  toast.error('Could not reach waiter')
                 }
               }}
               className="flex-1 flex items-center justify-center gap-2 py-3.5 bg-amber-50 text-amber-700 rounded-2xl border border-amber-200 hover:bg-amber-100 font-bold text-sm transition-all"

@@ -12,7 +12,7 @@ import {
 import toast from 'react-hot-toast'
 
 export default function MenuPage() {
-  const { t } = useTranslation()
+  const { t, pick } = useTranslation()
   const isOnline = useNetworkStatus()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
@@ -70,7 +70,7 @@ export default function MenuPage() {
         if (b?.id) {
           setBusinessId(b.id)
           setCartBusinessId(b.id)
-          setBusinessName(b.nameAr || b.name)
+          setBusinessName(pick(b.name, b.nameAr))
         }
       })
       .catch(() => setLoading(false))
@@ -84,8 +84,8 @@ export default function MenuPage() {
         if (data.length > 0) setActiveCategory(data[0].id)
       })
       .catch(() => {
-        if (!urlBusinessId) toast.error('لا يوجد مطعم بعد - سجل دخول لوحة التحكم وأضف الأصناف')
-        else toast.error('فشل تحميل القائمة')
+        if (!urlBusinessId) toast.error('Restaurant not configured yet')
+        else toast.error('Failed to load menu')
       })
       .finally(() => setLoading(false))
   }, [businessId])
@@ -105,7 +105,7 @@ export default function MenuPage() {
     if (!selectedItem) return
     for (const mod of selectedItem.modifiers) {
       if (mod.required && (!itemModifiers[mod.id] || itemModifiers[mod.id].length === 0)) {
-        toast.error(`يرجى اختيار ${mod.nameAr || mod.name}`)
+        toast.error(`Please select ${pick(mod.name, mod.nameAr)}`)
         return
       }
     }
@@ -169,8 +169,8 @@ export default function MenuPage() {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ tableId, businessId }),
                       })
-                      toast.success('تم استدعاء النادل!')
-                    } catch { toast.error('فشل') }
+                      toast.success('Waiter has been notified!')
+                    } catch { toast.error('Could not reach waiter') }
                   }}
                   className="p-2.5 bg-white/15 hover:bg-white/25 rounded-2xl backdrop-blur-sm transition-all"
                   title={t('consumer.call_waiter')}
@@ -214,7 +214,7 @@ export default function MenuPage() {
               style={{ animationDelay: `${i * 0.05}s` }}
             >
               <span className="flex items-center gap-2">
-                {cat.nameAr || cat.name}
+                {pick(cat.name, cat.nameAr)}
               </span>
             </button>
           ))}
@@ -235,21 +235,21 @@ export default function MenuPage() {
                   <img src={item.image} alt="" className="w-full h-full object-cover" />
                   {item.discountPrice && (
                     <div className="absolute top-2 right-2 bg-gradient-to-br from-red-500 to-rose-500 text-white text-[10px] px-2 py-1 rounded-lg font-bold shadow-md">
-                      خصم
+                      SALE
                     </div>
                   )}
                 </div>
               )}
               <div className="flex-1 min-w-0 flex flex-col justify-between">
                 <div>
-                  <h3 className="font-bold text-surface-800 text-base leading-snug">{item.nameAr || item.name}</h3>
-                  {item.descriptionAr && (
-                    <p className="text-xs text-surface-400 mt-1 line-clamp-2 leading-relaxed">{item.descriptionAr}</p>
+                  <h3 className="font-bold text-surface-800 text-base leading-snug">{pick(item.name, item.nameAr)}</h3>
+                  {pick(item.description, item.descriptionAr) && (
+                    <p className="text-xs text-surface-400 mt-1 line-clamp-2 leading-relaxed">{pick(item.description, item.descriptionAr)}</p>
                   )}
                   {item.prepTime > 0 && (
                     <div className="flex items-center gap-1 mt-1.5">
                       <Timer size={11} className="text-surface-300" />
-                      <span className="text-[10px] text-surface-400">{item.prepTime} د</span>
+                      <span className="text-[10px] text-surface-400">{item.prepTime} min</span>
                     </div>
                   )}
                 </div>
@@ -273,7 +273,7 @@ export default function MenuPage() {
                         : 'bg-surface-100 text-surface-400 cursor-not-allowed'
                     }`}
                   >
-                    {item.isAvailable ? <Plus size={20} /> : 'نفذ'}
+                    {item.isAvailable ? <Plus size={20} /> : 'Sold out'}
                   </button>
                 </div>
               </div>
@@ -284,7 +284,7 @@ export default function MenuPage() {
         {activeItems.length === 0 && (
           <div className="text-center py-16 text-surface-400">
             <ShoppingBag className="w-12 h-12 mx-auto mb-3 text-surface-200" />
-            <p className="font-medium">لا توجد أصناف في هذا القسم</p>
+            <p className="font-medium">No items in this category yet</p>
           </div>
         )}
       </div>
@@ -295,8 +295,8 @@ export default function MenuPage() {
           <div className="bg-white w-full max-w-lg rounded-t-4xl p-6 max-h-[80vh] overflow-y-auto animate-slide-up shadow-modal">
             <div className="flex items-center justify-between mb-5">
               <div>
-                <h2 className="text-xl font-bold text-surface-800">{selectedItem.nameAr || selectedItem.name}</h2>
-                <p className="text-sm text-primary-600 font-medium mt-0.5">{selectedItem.price} د.ج</p>
+                <h2 className="text-xl font-bold text-surface-800">{pick(selectedItem.name, selectedItem.nameAr)}</h2>
+                <p className="text-sm text-primary-600 font-medium mt-0.5">${selectedItem.price.toFixed(2)}</p>
               </div>
               <button onClick={() => setSelectedItem(null)} className="w-10 h-10 rounded-2xl bg-surface-100 hover:bg-surface-200 flex items-center justify-center transition-all">
                 <ChevronLeft size={20} className="text-surface-500" />
@@ -309,8 +309,8 @@ export default function MenuPage() {
               {selectedItem.modifiers.map(mod => (
                 <div key={mod.id}>
                   <label className="block font-bold text-surface-700 mb-3 text-sm">
-                    {mod.nameAr || mod.name}
-                    {mod.required && <span className="text-red-500 mr-1">*</span>}
+                    {pick(mod.name, mod.nameAr)}
+                    {mod.required && <span className="text-red-500 ml-1">*</span>}
                   </label>
                   <div className="space-y-2">
                     {mod.options.map(opt => {
@@ -343,7 +343,7 @@ export default function MenuPage() {
                             }`}>
                               {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
                             </div>
-                            <span className="font-medium text-sm">{opt.nameAr || opt.name}</span>
+                            <span className="font-medium text-sm">{pick(opt.name, opt.nameAr)}</span>
                           </div>
                           {opt.price > 0 && (
                             <span className="text-sm font-medium text-primary-600 bg-primary-50 px-2.5 py-1 rounded-lg">+{opt.price}</span>

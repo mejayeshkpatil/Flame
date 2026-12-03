@@ -29,7 +29,7 @@ export default function SettingsPage() {
     }
     try {
       await api.updateSettings(data)
-      toast.success('تم حفظ الإعدادات')
+      toast.success('Settings saved')
       window.location.reload()
     } catch (err: any) {
       toast.error(err.message)
@@ -51,11 +51,11 @@ export default function SettingsPage() {
           <h2 className="font-bold mb-4">{t('settings.business_info')}</h2>
           <div className="grid grid-cols-2 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-1">الاسم (عربي)</label>
+              <label className="block text-sm font-medium mb-1">Name (Arabic)</label>
               <input name="nameAr" defaultValue={business?.nameAr || ''} className="input-field" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">الاسم (إنجليزي)</label>
+              <label className="block text-sm font-medium mb-1">Name (English)</label>
               <input name="name" defaultValue={business?.name || ''} className="input-field" />
             </div>
           </div>
@@ -75,12 +75,12 @@ export default function SettingsPage() {
             </div>
             <div>
               <label className="block text-sm font-medium mb-1">{t('settings.currency')}</label>
-              <select name="currency" defaultValue={business?.currency || 'SAR'} className="input-field">
-                <option value="DZD">د.ج</option>
-                <option value="SAR">ر.س</option>
-                <option value="AED">د.إ</option>
-                <option value="EGP">ج.م</option>
-                <option value="USD">$</option>
+              <select name="currency" defaultValue={business?.currency || 'USD'} className="input-field">
+                <option value="USD">USD ($)</option>
+                <option value="DZD">DZD</option>
+                <option value="SAR">SAR</option>
+                <option value="AED">AED</option>
+                <option value="EGP">EGP</option>
               </select>
             </div>
           </div>

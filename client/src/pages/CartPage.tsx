@@ -13,7 +13,7 @@ import {
 import toast from 'react-hot-toast'
 
 export default function CartPage() {
-  const { t } = useTranslation()
+  const { t, pick } = useTranslation()
   const isOnline = useNetworkStatus()
   const navigate = useNavigate()
   const { business } = useAuthStore()
@@ -89,7 +89,7 @@ export default function CartPage() {
 
       if (existingOrderId) {
         const order = await api.addItemsToOrder(existingOrderId, itemsData)
-        toast.success('تم إضافة الأصناف للطلب!')
+        toast.success('Items added to your order!')
         clearCart()
         const params = new URLSearchParams(window.location.search)
         navigate(`/order/${order.orderNumber}?${params.toString()}`)
@@ -105,13 +105,13 @@ export default function CartPage() {
           businessId: effectiveBusinessId,
         }
         const order = await api.createOrder(orderData)
-        toast.success('تم إرسال الطلب بنجاح!')
+        toast.success('Order placed successfully!')
         clearCart()
         const params = new URLSearchParams(window.location.search)
         navigate(`/order/${order.orderNumber}?${params.toString()}`)
       }
     } catch (err: any) {
-      toast.error(err.message || 'فشل إرسال الطلب')
+      toast.error(err.message || 'Failed to place order')
     } finally {
       setLoading(false)
     }
@@ -124,7 +124,7 @@ export default function CartPage() {
           <ShoppingBag className="w-10 h-10 text-surface-300" />
         </div>
         <h2 className="text-xl font-bold text-surface-600 mb-1">{t('menu_customer.cart_empty')}</h2>
-        <p className="text-surface-400 mb-8">أضف أصنافاً من القائمة</p>
+        <p className="text-surface-400 mb-8">Add items from the Flame menu</p>
         <button onClick={() => navigate('/menu')} className="btn-primary flex items-center gap-2">
           <Store size={18} />
           {t('menu_customer.view_menu')}
@@ -185,7 +185,7 @@ export default function CartPage() {
           <div className="bg-white rounded-3xl p-5 border border-surface-100 shadow-soft space-y-3.5 animate-slide-up">
             <div className="flex items-center gap-2 mb-1">
               <MapPin size={16} className="text-primary-500" />
-              <span className="text-sm font-bold text-surface-600">معلومات العميل</span>
+              <span className="text-sm font-bold text-surface-600">Customer Info</span>
             </div>
             <input
               type="text"
@@ -208,8 +208,8 @@ export default function CartPage() {
         {/* Order Items */}
         <div className="space-y-3">
           <div className="flex items-center justify-between px-1">
-            <h3 className="font-bold text-surface-700 text-sm">الطلبية</h3>
-            <span className="text-xs text-surface-400">{items.length} صنف</span>
+            <h3 className="font-bold text-surface-700 text-sm">Order Items</h3>
+            <span className="text-xs text-surface-400">{items.length} {t('menu_customer.cart_items')}</span>
           </div>
           {items.map((item, index) => (
             <div
@@ -219,8 +219,8 @@ export default function CartPage() {
             >
               <div className="flex items-center justify-between mb-2">
                 <div className="flex-1 min-w-0">
-                  <h4 className="font-bold text-surface-800">{item.menuItem.nameAr || item.menuItem.name}</h4>
-                  <span className="text-sm text-primary-600 font-medium">{item.totalPrice.toFixed(2)} د.ج</span>
+                  <h4 className="font-bold text-surface-800">{pick(item.menuItem.name, item.menuItem.nameAr)}</h4>
+                  <span className="text-sm text-primary-600 font-medium">{currencyLabel}{item.totalPrice.toFixed(2)}</span>
                 </div>
                 <div className="flex items-center gap-1.5">
                   <button
@@ -364,8 +364,8 @@ export default function CartPage() {
           <label className="block text-sm font-bold text-surface-600 mb-4">{t('menu_customer.payment_method')}</label>
           <div className="grid grid-cols-2 gap-3">
             {[
-              { value: 'CASH', label: 'نقداً', icon: Wallet },
-              { value: 'CARD', label: 'بطاقة', icon: CreditCard },
+              { value: 'CASH', label: t('menu_customer.cash'), icon: Wallet },
+              { value: 'CARD', label: t('menu_customer.card'), icon: CreditCard },
             ].map(({ value, label, icon: Icon }) => (
               <button
                 key={value}
@@ -389,7 +389,7 @@ export default function CartPage() {
         {!isOnline && (
           <div className="flex items-center gap-2 mb-2.5 text-sm text-red-600 bg-red-50 px-4 py-2.5 rounded-2xl border border-red-100">
             <WifiOff className="w-4 h-4 shrink-0" />
-            بدون إنترنت - سيتم حفظ الطلب وإرساله لاحقاً
+            Offline — order will be saved and sent once back online
           </div>
         )}
         <button

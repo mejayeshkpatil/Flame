@@ -163,7 +163,7 @@ export default function DashboardPage() {
               <TrendingUp size={18} className="text-primary-200" />
               {t('dashboard.sales_chart')}
             </h2>
-            <span className="text-xs text-surface-400 bg-surface-700 px-2.5 py-1 rounded-lg">آخر 7 أيام</span>
+            <span className="text-xs text-surface-400 bg-surface-700 px-2.5 py-1 rounded-lg">Last 7 Days</span>
           </div>
           <ResponsiveContainer width="100%" height={220}>
             <LineChart data={salesData.byDay}>

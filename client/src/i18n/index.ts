@@ -5,13 +5,16 @@ import { translations } from './translations'
 export type { Language } from './translations'
 export { translations }
 
+const userSelected = localStorage.getItem('language_user_selected') === '1'
+const initialLang = (userSelected && localStorage.getItem('language')) || 'en'
+
 i18n.use(initReactI18next).init({
   resources: {
     ar: { translation: translations.ar },
     fr: { translation: translations.fr },
     en: { translation: translations.en },
   },
-  lng: localStorage.getItem('language') || 'en',
+  lng: initialLang,
   fallbackLng: 'en',
   interpolation: { escapeValue: false },
 })

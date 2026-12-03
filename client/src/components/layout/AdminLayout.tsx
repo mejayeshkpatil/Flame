@@ -29,7 +29,8 @@ const navItems: { to: string; icon: any; label: string; end?: boolean; roles?: s
 ]
 
 export default function AdminLayout() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
+  const isRtl = i18n.language === 'ar'
   const { user, business, logout } = useAuthStore()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -82,7 +83,7 @@ export default function AdminLayout() {
   )
 
   return (
-    <div className="min-h-screen bg-surface-950 flex" dir="auto">
+    <div className="min-h-screen bg-surface-950 flex" dir={isRtl ? 'rtl' : 'ltr'}>
       {/* Mobile header */}
       <header className="fixed top-0 inset-x-0 z-40 bg-surface-900/90 backdrop-blur-xl border-b border-surface-700/50 lg:hidden">
         <div className="flex items-center justify-between px-4 h-14">
@@ -117,8 +118,8 @@ export default function AdminLayout() {
       )}
 
       {/* Sidebar */}
-      <aside className={`fixed inset-y-0 right-0 z-30 w-64 bg-surface-900 border-l border-surface-700/50 transform transition-transform duration-300 lg:translate-x-0 lg:static lg:inset-auto ${
-        mobileOpen ? 'translate-x-0' : 'translate-x-full'
+      <aside className={`fixed inset-y-0 ${isRtl ? 'right-0 border-l' : 'left-0 border-r'} z-30 w-64 bg-surface-900 border-surface-700/50 transform transition-transform duration-300 lg:translate-x-0 lg:static lg:inset-auto ${
+        mobileOpen ? 'translate-x-0' : (isRtl ? 'translate-x-full' : '-translate-x-full')
       }`}>
         <div className="h-full flex flex-col">
           {/* Sidebar header */}

@@ -32,11 +32,11 @@ export default function NetworkStatus() {
       {isOnline ? (
         <>
           <RefreshCw className={`w-4 h-4 ${syncing ? 'animate-spin' : ''}`} />
-          <span>{queueSize} طلب بانتظار الإرسال</span>
+          <span>{queueSize} pending offline request(s)</span>
           {queueSize > 0 && (
             <>
               <button onClick={handleSync} disabled={syncing} className="px-2 py-1 bg-white/20 rounded-lg hover:bg-white/30 text-xs">
-                {syncing ? '...' : 'إرسال'}
+                {syncing ? '...' : 'Sync'}
               </button>
               <button onClick={() => clearQueue().then(() => setQueueSize(0))} className="p-1 hover:bg-white/20 rounded-lg">
                 <Trash2 className="w-3 h-3" />
@@ -47,7 +47,7 @@ export default function NetworkStatus() {
       ) : (
         <>
           <WifiOff className="w-4 h-4" />
-          <span>لا يوجد اتصال بالإنترنت</span>
+          <span>Offline — no internet connection</span>
         </>
       )}
     </div>

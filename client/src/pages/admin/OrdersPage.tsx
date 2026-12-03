@@ -15,7 +15,7 @@ const statusColors: Record<string, string> = {
 }
 
 export default function OrdersPage() {
-  const { t } = useTranslation()
+  const { t, pick, language } = useTranslation()
   const printer = useThermalPrinter()
   const statusText: Record<string, string> = {
     PENDING: t('orders.pending'),
@@ -96,12 +96,12 @@ export default function OrdersPage() {
       </div>
 
       <div className="relative">
-        <Search className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-400" size={20} />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" size={20} />
         <input
           type="text"
           value={search}
           onChange={e => setSearch(e.target.value)}
-          className="input-field pr-10"
+          className="input-field pl-10"
           placeholder={t('search')}
         />
       </div>
@@ -133,7 +133,7 @@ export default function OrdersPage() {
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1 text-surface-400">
                   <Clock size={12} />
-                  {new Date(order.createdAt).toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' })}
+                  {new Date(order.createdAt).toLocaleTimeString(language === 'ar' ? 'ar-SA' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
                 </span>
                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                   order.paymentStatus === 'PAID'
@@ -151,7 +151,7 @@ export default function OrdersPage() {
             <div className="mt-3 pt-3 border-t border-surface-600/40 flex gap-1.5 flex-wrap">
               {order.items?.slice(0, 4).map((item: any) => (
                 <span key={item.id} className="text-xs px-2 py-1 bg-surface-700 rounded-lg text-surface-300 truncate max-w-[120px]">
-                  {item.menuItem.nameAr || item.menuItem.name}
+                  {pick(item.menuItem.name, item.menuItem.nameAr)}
                 </span>
               ))}
               {(order.items?.length || 0) > 4 && (
@@ -189,7 +189,7 @@ export default function OrdersPage() {
                 </div>
                 <div>
                   <span className="text-surface-400">{t('orders.time')}:</span>
-                  <span className="mr-2 text-surface-50">{new Date(selectedOrder.createdAt).toLocaleString('ar-SA')}</span>
+                  <span className="ml-2 text-surface-50">{new Date(selectedOrder.createdAt).toLocaleString(language === 'ar' ? 'ar-SA' : 'en-US')}</span>
                 </div>
                 {selectedOrder.table && (
                   <div>
@@ -209,7 +209,7 @@ export default function OrdersPage() {
                 <h3 className="font-semibold mb-2 text-surface-50">{t('orders.items')}</h3>
                 {selectedOrder.items.map(item => (
                   <div key={item.id} className="flex justify-between py-2 text-sm border-b border-surface-600/40 last:border-0">
-                    <span className="text-surface-200">{item.quantity}x {item.menuItem.nameAr || item.menuItem.name}</span>
+                    <span className="text-surface-200">{item.quantity}x {pick(item.menuItem.name, item.menuItem.nameAr)}</span>
                     <span className="text-surface-50">{(item.price * item.quantity).toFixed(2)} {t('currency')}</span>
                   </div>
                 ))}

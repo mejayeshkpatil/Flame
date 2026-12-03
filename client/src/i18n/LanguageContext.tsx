@@ -15,8 +15,9 @@ const LanguageContext = createContext<LanguageContextType>({
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<Language>(() => {
+    const userSelected = localStorage.getItem('language_user_selected') === '1'
     const saved = localStorage.getItem('language') as Language | null
-    return saved || 'en'
+    return (userSelected && saved) || 'en'
   })
 
   useEffect(() => {
