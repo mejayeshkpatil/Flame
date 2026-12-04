@@ -1,54 +1,16 @@
-import { useTranslation } from 'react-i18next'
-
-interface Props {
-  compact?: boolean
-}
-
-export default function LanguageSwitcher({ compact }: Props) {
-  const { i18n } = useTranslation()
-
-  const languages = [
-    { code: 'en', label: 'English', flag: '🇺🇸' },
-    { code: 'fr', label: 'Français', flag: '🇫🇷' },
-    { code: 'ar', label: 'العربية', flag: '🇸🇦' },
-  ]
-
-  const changeLanguage = (code: string) => {
-    localStorage.setItem('language_user_selected', '1')
-    i18n.changeLanguage(code)
-  }
-
-  const current = languages.find(l => l.code === i18n.language) || languages[0]
-
+export default function LanguageSwitcher({ compact }: { compact?: boolean }) {
   if (compact) {
     return (
-      <select
-        value={i18n.language}
-        onChange={(e) => changeLanguage(e.target.value)}
-        className="text-xs bg-transparent border border-gray-200 rounded-lg px-2 py-1 text-gray-600 cursor-pointer focus:outline-none focus:border-emerald-500"
-      >
-        {languages.map(l => (
-          <option key={l.code} value={l.code}>{l.flag} {l.label}</option>
-        ))}
-      </select>
+      <div className="flex items-center justify-between text-xs border border-zinc-800 bg-zinc-950 rounded-xl px-3 py-2 text-zinc-300">
+        <span>Language</span>
+        <span className="font-bold text-orange-400">🇬🇧 English (UK)</span>
+      </div>
     )
   }
 
   return (
-    <div className="flex gap-2">
-      {languages.map(l => (
-        <button
-          key={l.code}
-          onClick={() => changeLanguage(l.code)}
-          className={`px-3 py-1.5 rounded-lg text-sm font-medium transition-all ${
-            i18n.language === l.code
-              ? 'bg-emerald-100 text-emerald-700 border border-emerald-200'
-              : 'text-gray-500 hover:bg-gray-100 border border-transparent'
-          }`}
-        >
-          {l.flag} {l.label}
-        </button>
-      ))}
-    </div>
+    <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-zinc-900 text-orange-400 border border-zinc-800">
+      🇬🇧 English (UK)
+    </span>
   )
 }

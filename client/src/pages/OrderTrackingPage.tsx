@@ -1,121 +1,58 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
-import { api } from '../services/api'
-import { getSocket } from '../services/socket'
-import { useTranslation } from '../i18n/useTranslation'
+import { getSocket, joinBusinessRoom, joinOrderRoom } from '../services/socket'
+import { resolveOrderItemModifierNames } from '../components/BrandedReceiptModal'
 import { Order } from '../types'
 import {
-  CheckCircle, ChefHat, Clock, Truck, Bell, ArrowRight, Home,
-  MapPin, Receipt, Timer, Sparkles,
+  CheckCircle, ChefHat, Clock, Truck, Bell, ArrowLeft, Home,
+  Receipt, Timer, Sparkles, Star, Radio,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
-const steps = (t: any) => [
-  { key: 'PENDING', label: t('tracking.pending'), icon: Clock, color: 'text-amber-400', bg: 'bg-amber-500/20' },
-  { key: 'PREPARING', label: t('tracking.preparing'), icon: ChefHat, color: 'text-blue-400', bg: 'bg-blue-500/20' },
-  { key: 'READY', label: t('tracking.ready'), icon: CheckCircle, color: 'text-emerald-400', bg: 'bg-emerald-500/20' },
-  { key: 'DELIVERED', label: t('tracking.delivered'), icon: Truck, color: 'text-surface-400', bg: 'bg-surface-500/20' },
+const STEPS = [
+  { key: 'PENDING', label: 'Order Received', icon: Clock, color: 'text-amber-400', bg: 'bg-amber-500/20' },
+  { key: 'PREPARING', label: 'Flame Grilling Now', icon: ChefHat, color: 'text-blue-400', bg: 'bg-blue-500/20' },
+  { key: 'READY', label: 'Ready For Collection / Serve', icon: CheckCircle, color: 'text-emerald-400', bg: 'bg-emerald-500/20' },
+  { key: 'DELIVERED', label: 'Completed', icon: Truck, color: 'text-zinc-300', bg: 'bg-zinc-700/50' },
 ]
 
 export default function OrderTrackingPage() {
-  const { t, pick } = useTranslation()
   const { orderNumber } = useParams()
   const navigate = useNavigate()
   const [order, setOrder] = useState<Order | null>(null)
   const [loading, setLoading] = useState(true)
   const [elapsed, setElapsed] = useState(0)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
-
-  useEffect(() => {
-    try {
-      const ctx = new AudioContext()
-      const sampleRate = 8000
-      const duration = 0.15
-      const frames = sampleRate * duration
-      const buffer = ctx.createBuffer(1, frames, sampleRate)
-      const data = buffer.getChannelData(0)
-      for (let i = 0; i < frames; i++) {
-        const t = i / sampleRate
-        data[i] = Math.sin(2 * Math.PI * 880 * t) * Math.exp(-t * 20) * 0.3
-      }
-      const wav = bufferToWav(buffer)
-      const blob = new Blob([wav], { type: 'audio/wav' })
-      audioRef.current = new Audio(URL.createObjectURL(blob))
-    } catch { /* audio not critical */ }
-  }, [])
-
-  function bufferToWav(buffer: AudioBuffer) {
-    const numChannels = buffer.numberOfChannels
-    const sampleRate = buffer.sampleRate
-    const format = 1
-    const bitDepth = 16
-    const data = buffer.getChannelData(0)
-    const dataLength = data.length * (bitDepth / 8)
-    const headerLength = 44
-    const totalLength = headerLength + dataLength
-    const arrayBuffer = new ArrayBuffer(totalLength)
-    const view = new DataView(arrayBuffer)
-    writeString(view, 0, 'RIFF')
-    view.setUint32(4, totalLength - 8, true)
-    writeString(view, 8, 'WAVE')
-    writeString(view, 12, 'fmt ')
-    view.setUint32(16, 16, true)
-    view.setUint16(20, format, true)
-    view.setUint16(22, numChannels, true)
-    view.setUint32(24, sampleRate, true)
-    view.setUint32(28, sampleRate * numChannels * (bitDepth / 8), true)
-    view.setUint16(32, numChannels * (bitDepth / 8), true)
-    view.setUint16(34, bitDepth, true)
-    writeString(view, 36, 'data')
-    view.setUint32(40, dataLength, true)
-    let offset = 44
-    for (let i = 0; i < data.length; i++) {
-      const sample = Math.max(-1, Math.min(1, data[i]))
-      view.setInt16(offset, sample < 0 ? sample * 0x8000 : sample * 0x7FFF, true)
-      offset += 2
-    }
-    return arrayBuffer
-  }
-
-  function writeString(view: DataView, offset: number, str: string) {
-    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i))
-  }
 
   const loadOrder = () => {
     if (!orderNumber) return
     const businessId = new URLSearchParams(window.location.search).get('businessId') || ''
-    api.getOrders(`orderNumber=${orderNumber}`)
-      .then(async (orders) => {
-        const found = orders.find((o: any) => o.orderNumber.toString() === orderNumber)
-        if (found) {
-          setOrder(found)
-        } else {
-          try {
-            const res = await fetch(`/api/orders/track/${orderNumber}${businessId ? `?businessId=${businessId}` : ''}`)
-            const data = await res.json()
-            setOrder(data)
-          } catch {
-            toast.error(t('tracking.order_not_found'))
-          }
-        }
+    fetch(`/api/orders/track/${orderNumber}${businessId ? `?businessId=${businessId}` : ''}`)
+      .then(async (res) => {
+        if (!res.ok) throw new Error('Order not found')
+        return res.json()
       })
-      .catch(() => toast.error('Failed to load order'))
+      .then((data: Order) => {
+        setOrder(data)
+        if (data?.businessId) joinBusinessRoom(data.businessId)
+        if (orderNumber) joinOrderRoom(orderNumber)
+      })
+      .catch(() => toast.error('Order not found'))
       .finally(() => setLoading(false))
   }
 
   useEffect(() => {
     loadOrder()
     const socket = getSocket()
+    if (orderNumber) joinOrderRoom(orderNumber)
 
     const handleStatusUpdate = (updatedOrder: Order) => {
       if (updatedOrder.orderNumber.toString() === orderNumber) {
         setOrder(prev => {
           if (prev && prev.status !== updatedOrder.status) {
-            audioRef.current?.play().catch(() => {})
             const statusText: Record<string, string> = {
-              PREPARING: 'Your order is being prepared!',
-              READY: 'Your order is ready!',
-              DELIVERED: 'Your order has been delivered!',
+              PREPARING: 'Flame Kitchen has started grilling your order!',
+              READY: 'Your Flame order is READY!',
+              DELIVERED: 'Enjoy your Flame Kebab House meal!',
             }
             const msg = statusText[updatedOrder.status]
             if (msg) toast.success(msg, { duration: 5000 })
@@ -126,14 +63,16 @@ export default function OrderTrackingPage() {
     }
 
     socket.on('order:statusUpdate', handleStatusUpdate)
+    socket.on('order:paymentUpdate', handleStatusUpdate)
     socket.on('order:itemStatusUpdate', (data: any) => {
-      if (data.order?.orderNumber.toString() === orderNumber) {
+      if (data.order?.orderNumber?.toString() === orderNumber) {
         setOrder(data.order)
       }
     })
 
     return () => {
       socket.off('order:statusUpdate', handleStatusUpdate)
+      socket.off('order:paymentUpdate', handleStatusUpdate)
       socket.off('order:itemStatusUpdate')
     }
   }, [orderNumber])
@@ -141,9 +80,9 @@ export default function OrderTrackingPage() {
   useEffect(() => {
     if (!order?.createdAt) return
     const start = new Date(order.createdAt).getTime()
-    const interval = setInterval(() => {
-      setElapsed(Math.floor((Date.now() - start) / 1000))
-    }, 1000)
+    const update = () => setElapsed(Math.max(0, Math.floor((Date.now() - start) / 1000)))
+    update()
+    const interval = setInterval(update, 1000)
     return () => clearInterval(interval)
   }, [order?.createdAt])
 
@@ -153,16 +92,14 @@ export default function OrderTrackingPage() {
     return `${m}:${s.toString().padStart(2, '0')}`
   }
 
-  const currentStepIndex = order
-    ? steps(t).findIndex(s => s.key === order.status)
-    : -1
+  const currentStepIndex = order ? STEPS.findIndex(s => s.key === order.status) : -1
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-surface-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-[3px] border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-surface-400">Loading...</p>
+      <div className="min-h-screen bg-zinc-950 flex items-center justify-center text-white">
+        <div className="text-center space-y-3">
+          <div className="w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-zinc-400 text-sm">Loading live Flame order status...</p>
         </div>
       </div>
     )
@@ -170,181 +107,169 @@ export default function OrderTrackingPage() {
 
   if (!order) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-surface-50 to-white flex flex-col items-center justify-center p-6">
-        <div className="w-20 h-20 rounded-3xl bg-surface-100 flex items-center justify-center mb-6">
-          <Receipt className="w-10 h-10 text-surface-300" />
+      <div className="min-h-screen bg-zinc-950 text-white flex flex-col items-center justify-center p-6 text-center" dir="ltr">
+        <img src="/images/flame-logo.png" alt="Flame" className="w-16 h-16 rounded-full mb-4" />
+        <div className="w-16 h-16 rounded-3xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-4">
+          <Receipt className="w-8 h-8 text-orange-400" />
         </div>
-        <h1 className="text-2xl font-bold text-surface-700 mb-1">{t('tracking.order_not_found')}</h1>
-        <p className="text-surface-400 mb-8">Check your order number and try again</p>
+        <h1 className="text-2xl font-black mb-1">Order #{orderNumber} Not Found</h1>
+        <p className="text-zinc-400 text-sm mb-6">Check your order number and try again.</p>
         <button onClick={() => navigate('/menu')} className="btn-primary">
-          {t('menu_customer.view_menu')}
+          Back to Menu
         </button>
       </div>
     )
   }
 
   const statusEmojis: Record<string, string> = {
-    PENDING: '🕐', PREPARING: '👨‍🍳', READY: '✅', DELIVERED: '🎉', CANCELLED: '❌',
+    PENDING: '🔥', PREPARING: '👨‍🍳', READY: '✅', DELIVERED: '🎉', CANCELLED: '❌',
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-primary-50/30 to-white">
-      {/* Header */}
-      <div className="bg-white/90 backdrop-blur-xl border-b border-surface-100">
-        <div className="max-w-lg mx-auto px-5 py-4 flex items-center justify-between">
-          <button onClick={() => navigate('/menu')} className="p-2.5 hover:bg-surface-100 rounded-2xl transition-all">
-            <ArrowRight className="w-5 h-5 text-surface-600" />
+    <div className="min-h-screen bg-zinc-950 text-white pb-12" dir="ltr">
+      <header className="sticky top-0 z-20 bg-zinc-950/95 backdrop-blur-xl border-b border-red-900/30">
+        <div className="max-w-3xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
+          <button onClick={() => navigate('/menu')} className="p-2 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 rounded-xl">
+            <ArrowLeft className="w-5 h-5" />
           </button>
-          <h1 className="font-bold text-lg text-surface-800">{t('tracking.title')}</h1>
-          <div className="w-10" />
+          <div className="flex items-center gap-2">
+            <img src="/images/flame-logo.png" alt="Flame" className="w-8 h-8 rounded-full" />
+            <span className="font-black text-sm sm:text-base">Live Flame Tracker</span>
+          </div>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
+            <Radio size={11} className="animate-pulse" /> LIVE
+          </span>
         </div>
-      </div>
+      </header>
 
-      <div className="max-w-lg mx-auto p-4 space-y-4">
-        {/* Order Header */}
-        <div className="bg-white rounded-3xl p-6 shadow-soft border border-surface-100 text-center animate-fade-in">
-          <div className="text-5xl mb-4 animate-bounce-in">{statusEmojis[order.status] || '📋'}</div>
-          <h2 className="text-2xl font-bold text-surface-800">Order <span className="text-primary-600">#{order.orderNumber}</span></h2>
-          <p className="text-surface-400 mt-1.5 text-sm">
-            {order.status === 'PENDING' && t('tracking.pending_msg')}
-            {order.status === 'PREPARING' && t('tracking.preparing_msg')}
-            {order.status === 'READY' && t('tracking.ready_msg')}
-            {order.status === 'DELIVERED' && t('tracking.delivered_msg')}
-            {order.status === 'CANCELLED' && t('tracking.cancelled_msg')}
-          </p>
-          <div className="mt-4 inline-flex items-center gap-2 bg-surface-50 px-4 py-2.5 rounded-2xl border border-surface-100">
-            <Timer className="w-4 h-4 text-primary-500" />
-            <span className="text-sm font-medium text-surface-600 font-mono" dir="ltr">{formatTime(elapsed)}</span>
+      <main className="max-w-3xl mx-auto px-4 sm:px-6 py-6 grid grid-cols-1 md:grid-cols-12 gap-5">
+        {/* Left: Status Hero + Timeline */}
+        <div className="md:col-span-6 space-y-5">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 text-center">
+            <div className="text-5xl mb-3">{statusEmojis[order.status] || '🔥'}</div>
+            <h1 className="text-2xl font-black">
+              Order <span className="text-amber-400">#{order.orderNumber}</span>
+            </h1>
+            <p className="text-zinc-400 text-xs mt-1">
+              {order.table ? `Table ${order.table.number} · ` : ''}
+              {order.type.replace('_', '-')} · {order.paymentStatus}
+            </p>
+            <div className="mt-4 inline-flex items-center gap-2 bg-zinc-950 px-4 py-2 rounded-2xl border border-zinc-800">
+              <Timer className="w-4 h-4 text-orange-400" />
+              <span className="text-sm font-black font-mono text-white">{formatTime(elapsed)}</span>
+            </div>
+          </div>
+
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6">
+            <div className="space-y-5">
+              {STEPS.map((step, idx) => {
+                const Icon = step.icon
+                const isActive = idx <= currentStepIndex
+                const isCurrent = idx === currentStepIndex
+                return (
+                  <div key={step.key} className="flex items-center gap-4">
+                    <div className={`p-3 rounded-2xl ${isActive ? step.bg : 'bg-zinc-950 border border-zinc-800'} ${isCurrent ? 'ring-2 ring-orange-500' : ''}`}>
+                      <Icon className={`w-5 h-5 ${isActive ? step.color : 'text-zinc-600'}`} />
+                    </div>
+                    <div className="flex-1">
+                      <p className={`font-bold text-sm ${isActive ? 'text-white' : 'text-zinc-500'}`}>
+                        {step.label}
+                      </p>
+                      {isCurrent && order.status === 'PREPARING' && (
+                        <p className="text-xs text-orange-400 mt-0.5 flex items-center gap-1">
+                          <Sparkles size={12} /> Chef is searing your order fresh
+                        </p>
+                      )}
+                    </div>
+                    {isActive && <CheckCircle className="w-5 h-5 text-emerald-400 shrink-0" />}
+                  </div>
+                )
+              })}
+            </div>
           </div>
         </div>
 
-        {/* Progress Steps */}
-        <div className="bg-white rounded-3xl p-6 shadow-soft border border-surface-100">
-          <div className="relative">
-            {steps(t).map((step, idx) => {
-              const Icon = step.icon
-              const isActive = idx <= currentStepIndex
-              const isCurrent = idx === currentStepIndex
-              return (
-                <div key={step.key} className="flex items-start gap-4 pb-7 last:pb-0 relative">
-                  {idx < steps.length - 1 && (
-                    <div className={`absolute right-[18px] top-10 w-0.5 h-8 ${
-                      idx < currentStepIndex ? 'bg-emerald-500' : 'bg-surface-200'
-                    }`} />
-                  )}
-                  <div className={`p-3 rounded-2xl transition-all ${
-                    isActive ? step.bg : 'bg-surface-100'
-                  } ${isCurrent ? 'ring-2 ring-primary-500 ring-offset-2 shadow-lg' : ''}`}>
-                    <Icon className={`w-5 h-5 ${isActive ? step.color : 'text-surface-300'}`} />
-                  </div>
-                  <div className="flex-1 pt-2">
-                    <p className={`font-bold ${isActive ? 'text-surface-800' : 'text-surface-400'}`}>
-                      {step.label}
-                    </p>
-                    {isCurrent && order.status === 'PREPARING' && (
-                      <p className="text-xs text-blue-500 mt-0.5 flex items-center gap-1">
-                        <Sparkles size={12} />
-                        {t('tracking.currently_preparing')}
-                      </p>
+        {/* Right: Itemized Summary & Actions */}
+        <div className="md:col-span-6 space-y-5">
+          <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="font-black text-base">Your Flame Order</h2>
+              <span className="text-xs text-zinc-400">{order.items.length} dishes</span>
+            </div>
+            <div className="space-y-2.5">
+              {order.items.map(item => {
+                const mods = resolveOrderItemModifierNames(item)
+                return (
+                  <div key={item.id} className="p-3 bg-zinc-950 border border-zinc-800 rounded-2xl">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2.5">
+                        <span className="w-7 h-7 bg-orange-500/20 text-orange-300 rounded-lg flex items-center justify-center font-black text-xs">
+                          {item.quantity}x
+                        </span>
+                        <span className="font-bold text-sm text-white">{item.menuItem.name}</span>
+                      </div>
+                      <span className="font-bold text-sm text-amber-400">£{(item.price * item.quantity).toFixed(2)}</span>
+                    </div>
+                    {mods.length > 0 && (
+                      <p className="text-[11px] text-orange-300 mt-1 pl-9">+ {mods.join(', ')}</p>
                     )}
                   </div>
-                  {isActive && (
-                    <div className="w-6 h-6 rounded-full bg-emerald-500 flex items-center justify-center mt-2 shadow-md">
-                      <CheckCircle className="w-4 h-4 text-white" />
-                    </div>
-                  )}
-                </div>
-              )
-            })}
-          </div>
-        </div>
+                )
+              })}
+            </div>
 
-        {/* Order Items */}
-        <div className="bg-white rounded-3xl p-6 shadow-soft border border-surface-100">
-          <div className="flex items-center justify-between mb-5">
-            <h3 className="font-bold text-surface-800">{t('tracking.order_items')}</h3>
-            <span className="text-xs text-surface-400">{order.items.length} items</span>
-          </div>
-          <div className="space-y-3">
-            {order.items.map(item => (
-              <div key={item.id} className="flex items-center justify-between p-3 bg-surface-50 rounded-2xl">
-                <div className="flex items-center gap-3">
-                  <span className="w-9 h-9 bg-primary-50 text-primary-600 rounded-xl flex items-center justify-center font-bold text-sm">
-                    {item.quantity}
-                  </span>
-                  <div>
-                    <p className="font-medium text-surface-800 text-sm">{pick(item.menuItem.name, item.menuItem.nameAr)}</p>
-                    {item.notes && <p className="text-[11px] text-surface-400 mt-0.5">{item.notes}</p>}
-                  </div>
+            <div className="border-t border-zinc-800 pt-3 space-y-1 text-sm">
+              {order.discount > 0 && (
+                <div className="flex justify-between text-emerald-400 font-bold">
+                  <span>Discount ({order.discountPercent || 0}%)</span>
+                  <span>-£{order.discount.toFixed(2)}</span>
                 </div>
-                <div className="text-right">
-                  <p className="font-medium text-surface-700 text-sm">£{(item.price * item.quantity).toFixed(2)}</p>
-                  <span className={`text-[10px] px-2 py-0.5 rounded-lg font-medium ${
-                    item.status === 'READY' ? 'bg-emerald-50 text-emerald-700' :
-                    item.status === 'PREPARING' ? 'bg-blue-50 text-blue-700' :
-                    item.status === 'DELIVERED' ? 'bg-surface-100 text-surface-600' :
-                    'bg-amber-50 text-amber-700'
-                  }`}>
-                    {item.status === 'READY' ? t('tracking.ready') :
-                     item.status === 'PREPARING' ? t('tracking.preparing') :
-                     item.status === 'DELIVERED' ? t('tracking.delivered') : t('tracking.pending')}
-                  </span>
-                </div>
+              )}
+              <div className="flex justify-between font-black text-lg">
+                <span>Total</span>
+                <span className="text-amber-400">£{order.total.toFixed(2)}</span>
               </div>
-            ))}
-          </div>
-          <div className="divider mt-4 mb-4" />
-          <div className="flex justify-between font-bold text-lg">
-            <span className="text-surface-800">{t('menu_customer.total')}</span>
-            <span className="text-gradient">£{order.total.toFixed(2)}</span>
-          </div>
-          <a
-            href="https://share.google/L0aFxDnqRH7RYVSm7"
-            target="_blank"
-            rel="noreferrer"
-            className="mt-4 block w-full text-center py-3 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 text-white font-bold text-sm hover:brightness-110 transition-all"
-          >
-            ★ Enjoyed your Flame meal? Leave a 5-Star Google Review
-          </a>
-        </div>
+            </div>
 
-        {/* Actions */}
-        <div className="flex gap-3">
-          {order.table && (
-            <button
-              onClick={async () => {
-                const businessId = new URLSearchParams(window.location.search).get('businessId') || ''
-                try {
-                  await fetch('/api/orders/call-waiter', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ tableId: order.tableId, businessId }),
-                  })
-                  toast.success('Waiter has been notified!')
-                } catch {
-                  toast.error('Could not reach waiter')
-                }
-              }}
-              className="flex-1 flex items-center justify-center gap-2 py-3.5 bg-amber-50 text-amber-700 rounded-2xl border border-amber-200 hover:bg-amber-100 font-bold text-sm transition-all"
+            <a
+              href="https://share.google/L0aFxDnqRH7RYVSm7"
+              target="_blank"
+              rel="noreferrer"
+              className="flex items-center justify-center gap-2 w-full py-3 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 text-white font-bold text-xs sm:text-sm hover:brightness-110 transition-all"
             >
-              <Bell className="w-5 h-5" />
-              {t('tracking.call_waiter')}
+              <Star size={16} fill="currentColor" /> Loved your Flame meal? Leave a 5-Star Review
+            </a>
+          </div>
+
+          <div className="flex gap-3">
+            {order.tableId && (
+              <button
+                onClick={async () => {
+                  try {
+                    await fetch('/api/orders/call-waiter', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ tableId: order.tableId, businessId: order.businessId }),
+                    })
+                    toast.success('Waiter notified!')
+                  } catch {
+                    toast.error('Could not notify waiter')
+                  }
+                }}
+                className="flex-1 flex items-center justify-center gap-2 py-3.5 bg-amber-500/15 text-amber-300 rounded-2xl border border-amber-500/30 hover:bg-amber-500/25 font-bold text-sm"
+              >
+                <Bell size={16} /> Call Waiter
+              </button>
+            )}
+            <button
+              onClick={() => navigate(`/menu?businessId=${order.businessId}${order.tableId ? `&tableId=${order.tableId}&existingOrderId=${order.id}` : ''}`)}
+              className="flex-1 flex items-center justify-center gap-2 py-3.5 bg-zinc-900 text-white rounded-2xl border border-zinc-800 hover:bg-zinc-800 font-bold text-sm"
+            >
+              <Home size={16} /> Order More
             </button>
-          )}
-          <button
-            onClick={() => {
-              const params = new URLSearchParams(window.location.search)
-              if (order?.tableId) params.set('tableId', order.tableId)
-              if (order?.id) params.set('existingOrderId', order.id)
-              navigate(`/menu?${params.toString()}`)
-            }}
-            className="flex-1 flex items-center justify-center gap-2 py-3.5 bg-surface-50 text-surface-600 rounded-2xl border border-surface-200 hover:bg-surface-100 font-bold text-sm transition-all"
-          >
-            <Home className="w-5 h-5" />
-            {t('tracking.order_more')}
-          </button>
+          </div>
         </div>
-      </div>
+      </main>
     </div>
   )
 }

@@ -80,6 +80,7 @@ router.post('/categories', authenticate, requireRole('ADMIN', 'MANAGER'), async 
     const category = await prisma.menuCategory.create({
       data: { name, nameAr, description, sortOrder, businessId: req.user!.businessId },
     })
+    req.app.get('io')?.to(`business:${req.user!.businessId}`).emit('menu:updated', { type: 'category', id: category.id })
     res.status(201).json(category)
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' })
@@ -132,6 +133,7 @@ router.post('/items', authenticate, requireRole('ADMIN', 'MANAGER'), async (req:
     const item = await prisma.menuItem.create({
       data: { ...req.body, categoryId: req.body.categoryId },
     })
+    req.app.get('io')?.to(`business:${req.user!.businessId}`).emit('menu:updated', { type: 'item', id: item.id })
     res.status(201).json(item)
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' })
@@ -151,6 +153,7 @@ router.put('/items/:id', authenticate, requireRole('ADMIN', 'MANAGER'), async (r
       where: { id: req.params.id },
       data: req.body,
     })
+    req.app.get('io')?.to(`business:${req.user!.businessId}`).emit('menu:updated', { type: 'item', id: item.id })
     res.json(item)
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' })
@@ -232,30 +235,72 @@ router.post('/items/:id/image', authenticate, requireRole('ADMIN', 'MANAGER'), (
 router.post('/items/:id/modifiers', authenticate, requireRole('ADMIN', 'MANAGER'), async (req: AuthRequest, res: Response) => {
   try {
     const prisma: PrismaClient = req.app.get('prisma')
+    const { name, nameAr, type, required, min, max, options } = req.body
+    const formattedOptions = Array.isArray(options)
+      ? {
+          create: options.map((opt: any, idx: number) => ({
+            name: String(opt.name || '').trim(),
+            nameAr: opt.nameAr || null,
+            price: Number(opt.price) || 0,
+            sortOrder: opt.sortOrder ?? idx + 1,
+          })),
+        }
+      : options
+
     const modifier = await prisma.menuModifier.create({
-      data: { ...req.body, menuItemId: req.params.id },
-      include: { options: true },
+      data: {
+        name,
+        nameAr: nameAr || null,
+        type: type || 'MULTIPLE',
+        required: Boolean(required),
+        min: Number(min) || 0,
+        max: Number(max) || 5,
+        menuItemId: req.params.id,
+        ...(formattedOptions ? { options: formattedOptions } : {}),
+      },
+      include: { options: { orderBy: { sortOrder: 'asc' } } },
     })
+    req.app.get('io')?.to(`business:${req.user!.businessId}`).emit('menu:updated', { type: 'modifier', itemId: req.params.id })
     res.status(201).json(modifier)
   } catch (error) {
+    console.error('Create modifier error:', error)
     res.status(500).json({ error: 'Internal server error' })
   }
 })
 
 /**
  * PUT /api/menu/modifiers/:id
- * Update a modifier group.
- * @body {name?, nameAr?, type?, required?, min?, max?}
+ * Update a modifier group (including replacing its options if options array is provided).
+ * @body {name?, nameAr?, type?, required?, min?, max?, options?}
  * @returns {MenuModifier}
  */
 router.put('/modifiers/:id', authenticate, requireRole('ADMIN', 'MANAGER'), async (req: AuthRequest, res: Response) => {
   try {
     const prisma: PrismaClient = req.app.get('prisma')
+    const { options, ...groupFields } = req.body
+    if (Array.isArray(options)) {
+      await prisma.modifierOption.deleteMany({ where: { modifierId: req.params.id } })
+    }
     const modifier = await prisma.menuModifier.update({
       where: { id: req.params.id },
-      data: req.body,
-      include: { options: true },
+      data: {
+        ...groupFields,
+        ...(Array.isArray(options)
+          ? {
+              options: {
+                create: options.map((opt: any, idx: number) => ({
+                  name: String(opt.name || '').trim(),
+                  nameAr: opt.nameAr || null,
+                  price: Number(opt.price) || 0,
+                  sortOrder: opt.sortOrder ?? idx + 1,
+                })),
+              },
+            }
+          : {}),
+      },
+      include: { options: { orderBy: { sortOrder: 'asc' } } },
     })
+    req.app.get('io')?.to(`business:${req.user!.businessId}`).emit('menu:updated', { type: 'modifier', id: modifier.id })
     res.json(modifier)
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' })
@@ -270,7 +315,9 @@ router.put('/modifiers/:id', authenticate, requireRole('ADMIN', 'MANAGER'), asyn
 router.delete('/modifiers/:id', authenticate, requireRole('ADMIN', 'MANAGER'), async (req: AuthRequest, res: Response) => {
   try {
     const prisma: PrismaClient = req.app.get('prisma')
+    await prisma.modifierOption.deleteMany({ where: { modifierId: req.params.id } })
     await prisma.menuModifier.delete({ where: { id: req.params.id } })
+    req.app.get('io')?.to(`business:${req.user!.businessId}`).emit('menu:updated', { type: 'modifier', id: req.params.id })
     res.json({ message: 'Modifier deleted' })
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' })

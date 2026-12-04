@@ -1,8 +1,10 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { api } from '../../services/api'
-import { useThermalPrinter } from '../../hooks/useThermalPrinter'
+import { getSocket, joinBusinessRoom } from '../../services/socket'
+import { useAuthStore } from '../../store/authStore'
+import BrandedReceiptModal from '../../components/BrandedReceiptModal'
 import { Order } from '../../types'
-import { Search, Filter, Eye, X, Printer, Usb, Clock, ShoppingCart } from 'lucide-react'
+import { Search, X, Printer, Clock, ShoppingCart } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useTranslation } from '../../i18n/useTranslation'
 
@@ -15,8 +17,9 @@ const statusColors: Record<string, string> = {
 }
 
 export default function OrdersPage() {
-  const { t, pick, language } = useTranslation()
-  const printer = useThermalPrinter()
+  const { t, pick } = useTranslation()
+  const { business } = useAuthStore()
+  const [printOrder, setPrintOrder] = useState<Order | null>(null)
   const statusText: Record<string, string> = {
     PENDING: t('orders.pending'),
     PREPARING: t('orders.preparing'),
@@ -39,7 +42,25 @@ export default function OrdersPage() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(() => { loadOrders() }, [filter])
+  useEffect(() => {
+    loadOrders()
+    if (!business?.id) return
+    const socket = getSocket(undefined, business.id)
+    joinBusinessRoom(business.id)
+    const refresh = () => loadOrders()
+    socket.on('order:new', refresh)
+    socket.on('order:statusUpdate', refresh)
+    socket.on('order:paymentUpdate', refresh)
+    socket.on('order:cancelled', refresh)
+    socket.on('kitchen:itemsAdded', refresh)
+    return () => {
+      socket.off('order:new', refresh)
+      socket.off('order:statusUpdate', refresh)
+      socket.off('order:paymentUpdate', refresh)
+      socket.off('order:cancelled', refresh)
+      socket.off('kitchen:itemsAdded', refresh)
+    }
+  }, [filter, business?.id])
 
   const handleStatusUpdate = async (id: string, status: string) => {
     try {
@@ -133,7 +154,7 @@ export default function OrdersPage() {
               <div className="flex items-center gap-3">
                 <span className="flex items-center gap-1 text-surface-400">
                   <Clock size={12} />
-                  {new Date(order.createdAt).toLocaleTimeString(language === 'ar' ? 'ar-SA' : 'en-US', { hour: '2-digit', minute: '2-digit' })}
+                  {new Date(order.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                 </span>
                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                   order.paymentStatus === 'PAID'
@@ -189,7 +210,7 @@ export default function OrdersPage() {
                 </div>
                 <div>
                   <span className="text-surface-400">{t('orders.time')}:</span>
-                  <span className="ml-2 text-surface-50">{new Date(selectedOrder.createdAt).toLocaleString(language === 'ar' ? 'ar-SA' : 'en-US')}</span>
+                  <span className="ml-2 text-surface-50">{new Date(selectedOrder.createdAt).toLocaleString('en-GB')}</span>
                 </div>
                 {selectedOrder.table && (
                   <div>
@@ -270,28 +291,12 @@ export default function OrdersPage() {
 
                 <div className="flex gap-2">
                   <button
-                    onClick={async () => {
-                      if (!printer.device) {
-                        await printer.connectPrinter()
-                      }
-                      const receipt = await api.getReceipt(selectedOrder.id)
-                      const text = JSON.stringify(receipt, null, 2)
-                      await printer.printReceipt(text)
-                    }}
-                    className="btn-secondary text-sm py-2 flex-1 flex items-center justify-center gap-2"
+                    onClick={() => setPrintOrder(selectedOrder)}
+                    className="btn-primary text-sm py-2.5 flex-1 flex items-center justify-center gap-2"
                   >
                     <Printer size={16} />
-                    {t('receipt.print')}
+                    Branded Print / KOT / 80mm
                   </button>
-                  {printer.isSupported && (
-                    <button
-                      onClick={() => printer.connectPrinter()}
-                      className={`btn-secondary text-sm py-2 px-3 ${printer.device ? 'bg-emerald-500/15 text-emerald-300' : ''}`}
-                      title={printer.device ? t('orders.printer_connected') : t('orders.connect_printer')}
-                    >
-                      <Usb size={16} />
-                    </button>
-                  )}
                 </div>
 
                 {selectedOrder.status !== 'CANCELLED' && selectedOrder.status !== 'DELIVERED' && (
@@ -305,6 +310,12 @@ export default function OrdersPage() {
             </div>
           </div>
         </div>
+      )}
+      {printOrder && (
+        <BrandedReceiptModal
+          order={printOrder}
+          onClose={() => setPrintOrder(null)}
+        />
       )}
     </div>
   )

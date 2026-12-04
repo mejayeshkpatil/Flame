@@ -27,7 +27,7 @@ router.post('/', authenticate, requireRole('ADMIN', 'MANAGER'), async (req: Auth
         businessId: req.user!.businessId,
         description: req.body.description,
         amount: req.body.amount,
-        category: req.body.category || 'أخرى',
+        category: req.body.category || 'Other',
         notes: req.body.notes || null,
         date: req.body.date || new Date().toISOString(),
       },

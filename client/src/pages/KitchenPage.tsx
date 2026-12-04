@@ -1,13 +1,18 @@
 import { useState, useEffect, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { api } from '../services/api'
-import { getSocket } from '../services/socket'
+import { getSocket, joinBusinessRoom } from '../services/socket'
+import { useAuthStore } from '../store/authStore'
 import { useNetworkStatus } from '../hooks/useNetworkStatus'
 import { Order } from '../types'
-import { ChefHat, Bell, CheckCircle, Clock, AlertCircle, WifiOff } from 'lucide-react'
+import BrandedReceiptModal, { resolveOrderItemModifierNames } from '../components/BrandedReceiptModal'
+import {
+  ChefHat, Bell, CheckCircle, Clock, WifiOff, Volume2, VolumeX,
+  Printer, RefreshCw, CreditCard, Delete, Lock, Radio, Utensils,
+} from 'lucide-react'
 import toast from 'react-hot-toast'
-import { useTranslation } from '../i18n/useTranslation'
 
-const CACHE_KEY = 'kitchen-orders-cache'
+const CACHE_KEY = 'flame-kitchen-orders-cache'
 
 function cacheOrders(orders: Order[]) {
   try {
@@ -24,259 +29,534 @@ function getCachedOrders(): Order[] {
   }
 }
 
+function playKitchenBell() {
+  try {
+    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
+    if (!AudioCtx) return
+    const ctx = new AudioCtx()
+    ;[659.25, 880].forEach((freq, idx) => {
+      const osc = ctx.createOscillator()
+      const gain = ctx.createGain()
+      osc.type = 'triangle'
+      osc.frequency.value = freq
+      gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.12)
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.12 + 0.35)
+      osc.connect(gain)
+      gain.connect(ctx.destination)
+      osc.start(ctx.currentTime + idx * 0.12)
+      osc.stop(ctx.currentTime + idx * 0.12 + 0.36)
+    })
+  } catch { /* ignore */ }
+}
+
 export default function KitchenPage() {
-  const { t, pick, language } = useTranslation()
+  const navigate = useNavigate()
   const isOnline = useNetworkStatus()
-  const [orders, setOrders] = useState<Order[]>([])
-  const [loading, setLoading] = useState(true)
-  const audioRef = useRef<HTMLAudioElement | null>(null)
-  const prevOrdersCount = useRef(0)
+  const { isAuthenticated, business, user, loginWithPin } = useAuthStore()
 
-  useEffect(() => {
-    audioRef.current = new Audio('data:audio/wav;base64,UklGRnoGAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQoGAACAf39/f4B/f3+AgH9/f3+Af39/gIB/f3+AgH9/f4CAf39/gH9/f4CAf3+Af39/gICAf39/gH9/f4B/f39/gH9/f4B/f3+Af39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4B/f3+Af39/gH9/f4B/f3+Af39/gH9/f4CAf39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4B/f3+Af39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4CAf39/gH9/f4B/f3+Af39/gH9/f4B/f3+Af39/gH9/f4CAf39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4B/f3+Af39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4CAf3+Af39/gH9/f4CAf39/gH9/f4B/f3+Af39/gH9/f4B/f3+Af39/gH9/f4B/f39/gH9/f4B/f39/gH9/f4B/f3+Af39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4CAf39/gH9/f4CAf3+Af39/gIB/f3+Af39/gH9/f4B/f3+Af39/gH9/f4B/f39/gH9/f4B/f39/gH9/f4B/f3+Af39/gH9/f4CAf39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4B/f3+Af39/gH9/f4B/f39/gH9/f4B/f39/gH9/f4B/f3+Af39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4CAf39/gH9/f4B/f3+Af39/gH9/f4B/f39/gH9/f4CAf3+Af39/gIB/f3+Af39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4B/f39/gH9/f4B/f3+Af39/gH9/f4B/f39/gH9/f4B/f3+Af39/gIB/f3+Af39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4B/f3+Af39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4CAf39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4B/f39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4B/f39/gH9/f4CAf39/gH9/f4CAf39/gH9/f4B/f39/')
+  const [orders, setOrders] = useState<Order[]>(() => getCachedOrders())
+  const [refreshing, setRefreshing] = useState(false)
+  const [socketConnected, setSocketConnected] = useState(false)
+  const [soundEnabled, setSoundEnabled] = useState(true)
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'PREPARING' | 'READY'>('ALL')
+  const [nowTick, setNowTick] = useState(() => Date.now())
+  const [printOrder, setPrintOrder] = useState<Order | null>(null)
+  const [pinInput, setPinInput] = useState('')
+  const [unlocking, setUnlocking] = useState(false)
 
-    const socket = getSocket()
+  const soundRef = useRef(soundEnabled)
+  soundRef.current = soundEnabled
 
-    const handleNewOrder = (order: Order) => {
-      setOrders(prev => {
-        const updated = [order, ...prev]
-        cacheOrders(updated)
-        return updated
-      })
-      audioRef.current?.play().catch(() => {})
-      toast.custom(() => (
-        <div className="new-order-pulse text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-2">
-          <Bell className="w-5 h-5" />
-          <span>{t('kitchen.new_order')} #{order.orderNumber}</span>
-        </div>
-      ), { duration: 5000 })
-    }
-
-    const handleStatusUpdate = (order: Order) => {
-      setOrders(prev => {
-        const updated = prev.map(o => o.id === order.id ? order : o)
-        cacheOrders(updated)
-        return updated
-      })
-    }
-
-    const handleItemUpdate = (data: { orderId: string; itemId: string; status: string }) => {
-      setOrders(prev => {
-        const updated = prev.map(order => {
-          if (order.id !== data.orderId) return order
-          return {
-            ...order,
-            items: order.items.map(item =>
-              item.id === data.itemId ? { ...item, status: data.status as any } : item
-            ),
-          }
-        })
-        cacheOrders(updated)
-        return updated
-      })
-    }
-
-    socket.on('order:new', handleNewOrder)
-    socket.on('order:statusUpdate', handleStatusUpdate)
-    socket.on('kitchen:itemUpdated', handleItemUpdate)
-
-    // Load existing orders (from cache first if offline)
-    if (!navigator.onLine) {
-      const cached = getCachedOrders()
-      if (cached.length > 0) {
-        setOrders(cached)
-        setLoading(false)
+  const loadOrders = async (silent = false) => {
+    if (!isAuthenticated) return
+    if (!silent) setRefreshing(true)
+    try {
+      const data: Order[] = await api.getOrders('status=PENDING,PREPARING,READY')
+      const sorted = [...data].sort(
+        (a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime()
+      )
+      setOrders(sorted)
+      cacheOrders(sorted)
+    } catch {
+      if (!navigator.onLine) {
+        toast('Offline mode — showing cached kitchen tickets')
       }
+    } finally {
+      setRefreshing(false)
     }
+  }
 
-    api.getOrders('status=PENDING,PREPARING,READY')
-      .then(data => {
-        setOrders(data)
-        cacheOrders(data)
-        prevOrdersCount.current = data.length
-      })
-      .catch(() => {
-        if (orders.length === 0) {
-          const cached = getCachedOrders()
-          if (cached.length > 0) {
-            setOrders(cached)
-          }
-        }
-        if (!navigator.onLine) {
-          toast('Offline mode — showing cached kitchen orders', { icon: '📡' })
-        } else {
-          toast.error('Failed to load orders')
-        }
-      })
-      .finally(() => setLoading(false))
-
-    return () => {
-      socket.off('order:new', handleNewOrder)
-      socket.off('order:statusUpdate', handleStatusUpdate)
-      socket.off('kitchen:itemUpdated', handleItemUpdate)
-    }
+  // 1-second live elapsed timer across all KDS cards
+  useEffect(() => {
+    const timer = setInterval(() => setNowTick(Date.now()), 1000)
+    return () => clearInterval(timer)
   }, [])
 
+  useEffect(() => {
+    if (!isAuthenticated) return
+    const bizId = business?.id || localStorage.getItem('businessId') || undefined
+    if (bizId) localStorage.setItem('businessId', bizId)
+
+    const socket = getSocket(undefined, bizId)
+    if (bizId) joinBusinessRoom(bizId)
+    setSocketConnected(socket.connected)
+
+    const upsertOrder = (incoming: Order) => {
+      setOrders(prev => {
+        if (incoming.status === 'DELIVERED' || incoming.status === 'CANCELLED') {
+          const filtered = prev.filter(o => o.id !== incoming.id)
+          cacheOrders(filtered)
+          return filtered
+        }
+        const exists = prev.some(o => o.id === incoming.id)
+        const next = exists
+          ? prev.map(o => (o.id === incoming.id ? incoming : o))
+          : [...prev, incoming]
+        next.sort((a, b) => new Date(a.createdAt).getTime() - new Date(b.createdAt).getTime())
+        cacheOrders(next)
+        return next
+      })
+    }
+
+    const handleConnect = () => {
+      setSocketConnected(true)
+      if (bizId) socket.emit('join:business', bizId)
+      loadOrders(true)
+    }
+    const handleDisconnect = () => setSocketConnected(false)
+
+    const handleNewOrder = (order: Order) => {
+      upsertOrder(order)
+      if (soundRef.current) playKitchenBell()
+      toast.custom(() => (
+        <div className="bg-gradient-to-r from-red-600 to-orange-500 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 font-bold border border-amber-300/40">
+          <Bell className="w-5 h-5 animate-bounce" />
+          <span>New Kitchen Order #{order.orderNumber}</span>
+        </div>
+      ), { duration: 4000 })
+    }
+
+    const handleStatusUpdate = (order: Order) => upsertOrder(order)
+    const handleItemsAdded = (payload: any) => {
+      if (payload?.order) {
+        upsertOrder(payload.order)
+        if (soundRef.current) playKitchenBell()
+        toast(`Items added to Order #${payload.order.orderNumber}!`, { icon: '🔥' })
+      }
+    }
+    const handleItemStatusUpdate = (payload: any) => {
+      if (payload?.order) upsertOrder(payload.order)
+    }
+    const handleKitchenItemUpdated = (data: { orderId: string; itemId: string; status: string }) => {
+      setOrders(prev => {
+        const next = prev.map(order =>
+          order.id !== data.orderId
+            ? order
+            : {
+                ...order,
+                items: order.items.map(it =>
+                  it.id === data.itemId ? { ...it, status: data.status as any } : it
+                ),
+              }
+        )
+        cacheOrders(next)
+        return next
+      })
+    }
+
+    socket.on('connect', handleConnect)
+    socket.on('disconnect', handleDisconnect)
+    socket.on('order:new', handleNewOrder)
+    socket.on('order:statusUpdate', handleStatusUpdate)
+    socket.on('order:paymentUpdate', handleStatusUpdate)
+    socket.on('order:cancelled', handleStatusUpdate)
+    socket.on('kitchen:itemsAdded', handleItemsAdded)
+    socket.on('order:itemStatusUpdate', handleItemStatusUpdate)
+    socket.on('kitchen:itemUpdated', handleKitchenItemUpdated)
+
+    loadOrders(orders.length > 0)
+
+    return () => {
+      socket.off('connect', handleConnect)
+      socket.off('disconnect', handleDisconnect)
+      socket.off('order:new', handleNewOrder)
+      socket.off('order:statusUpdate', handleStatusUpdate)
+      socket.off('order:paymentUpdate', handleStatusUpdate)
+      socket.off('order:cancelled', handleStatusUpdate)
+      socket.off('kitchen:itemsAdded', handleItemsAdded)
+      socket.off('order:itemStatusUpdate', handleItemStatusUpdate)
+      socket.off('kitchen:itemUpdated', handleKitchenItemUpdated)
+    }
+  }, [isAuthenticated, business?.id])
+
+  const handleOrderStatus = async (orderId: string, nextStatus: 'PREPARING' | 'READY' | 'DELIVERED') => {
+    // Instant optimistic UI update
+    setOrders(prev => {
+      const next =
+        nextStatus === 'DELIVERED'
+          ? prev.filter(o => o.id !== orderId)
+          : prev.map(o => (o.id === orderId ? { ...o, status: nextStatus } : o))
+      cacheOrders(next)
+      return next
+    })
+    try {
+      await api.updateOrderStatus(orderId, nextStatus)
+    } catch {
+      toast.error('Failed to sync order status')
+      loadOrders(true)
+    }
+  }
+
   const handleItemStatus = async (orderId: string, itemId: string, status: string) => {
+    setOrders(prev => {
+      const next = prev.map(o =>
+        o.id !== orderId
+          ? o
+          : {
+              ...o,
+              items: o.items.map(it => (it.id === itemId ? { ...it, status: status as any } : it)),
+            }
+      )
+      cacheOrders(next)
+      return next
+    })
     try {
       await api.updateOrderItemStatus(orderId, itemId, status)
     } catch {
-      toast.error('Failed to update status')
+      toast.error('Failed to update item')
+      loadOrders(true)
     }
   }
 
-  const getStatusColor = (status: string) => {
-    switch (status) {
-      case 'PENDING': return 'text-yellow-600 bg-yellow-50'
-      case 'PREPARING': return 'text-blue-600 bg-blue-50'
-      case 'READY': return 'text-green-600 bg-green-50'
-      case 'DELIVERED': return 'text-gray-600 bg-gray-50'
-      default: return 'text-gray-600 bg-gray-50'
+  const handlePinUnlock = async (pinToTry?: string) => {
+    const code = pinToTry || pinInput
+    if (code.length < 4) return
+    setUnlocking(true)
+    try {
+      await loginWithPin(code)
+      toast.success('Kitchen Display unlocked!')
+      setPinInput('')
+    } catch (err: any) {
+      toast.error(err?.message || 'Invalid Kitchen PIN')
+    } finally {
+      setUnlocking(false)
     }
   }
 
-  const getStatusText = (status: string) => {
-    switch (status) {
-      case 'PENDING': return t('orders.pending')
-      case 'PREPARING': return t('orders.preparing')
-      case 'READY': return t('orders.ready')
-      case 'DELIVERED': return t('orders.delivered')
-      default: return status
-    }
-  }
-
-  if (loading) {
+  if (!isAuthenticated) {
     return (
-      <div className="min-h-screen bg-gray-900 flex items-center justify-center">
-        <div className="w-12 h-12 border-4 border-primary-500 border-t-transparent rounded-full animate-spin" />
+      <div className="min-h-screen bg-zinc-950 text-white flex items-center justify-center p-4" dir="ltr">
+        <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl space-y-5 text-center">
+          <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-16 h-16 mx-auto rounded-full" />
+          <div>
+            <h1 className="text-2xl font-black flex items-center justify-center gap-2">
+              <ChefHat className="text-orange-400" size={24} /> Flame Kitchen KDS
+            </h1>
+            <p className="text-xs text-zinc-400 mt-1">Enter Staff PIN to stream live kitchen tickets</p>
+          </div>
+
+          <div className="bg-zinc-950 border border-zinc-800 rounded-2xl py-3 px-4 font-mono text-2xl tracking-[0.4em] text-amber-300 min-h-[52px] flex items-center justify-center">
+            {pinInput ? '•'.repeat(pinInput.length) : <span className="text-xs tracking-normal text-zinc-500">4-digit PIN</span>}
+          </div>
+
+          <div className="grid grid-cols-3 gap-2">
+            {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'BS'].map(k => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => {
+                  if (k === 'C') setPinInput('')
+                  else if (k === 'BS') setPinInput(p => p.slice(0, -1))
+                  else setPinInput(p => (p.length < 6 ? p + k : p))
+                }}
+                className="py-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 text-lg font-bold active:scale-95 flex items-center justify-center"
+              >
+                {k === 'BS' ? <Delete size={18} /> : k}
+              </button>
+            ))}
+          </div>
+
+          <button
+            onClick={() => handlePinUnlock()}
+            disabled={unlocking || pinInput.length < 4}
+            className="w-full py-3.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 font-black text-sm disabled:opacity-40 flex items-center justify-center gap-2"
+          >
+            <Lock size={16} /> {unlocking ? 'Unlocking...' : 'Open Kitchen Display'}
+          </button>
+
+          <div className="pt-2 border-t border-zinc-800 flex gap-2 justify-center text-xs">
+            <button onClick={() => handlePinUnlock('3003')} className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-orange-300 font-semibold">
+              Chef PIN (3003)
+            </button>
+            <button onClick={() => handlePinUnlock('1001')} className="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-300 font-semibold">
+              Admin (1001)
+            </button>
+          </div>
+        </div>
       </div>
     )
   }
 
+  const counts = {
+    ALL: orders.length,
+    PENDING: orders.filter(o => o.status === 'PENDING').length,
+    PREPARING: orders.filter(o => o.status === 'PREPARING').length,
+    READY: orders.filter(o => o.status === 'READY').length,
+  }
+  const visibleOrders =
+    statusFilter === 'ALL' ? orders : orders.filter(o => o.status === statusFilter)
+
+  const formatElapsed = (createdAt: string) => {
+    const secs = Math.max(0, Math.floor((nowTick - new Date(createdAt).getTime()) / 1000))
+    const m = Math.floor(secs / 60)
+    const s = secs % 60
+    return { text: `${m}:${s.toString().padStart(2, '0')}`, mins: m }
+  }
+
   return (
-    <div className="min-h-screen bg-gray-900 text-white p-4">
-      <div className="flex items-center justify-between mb-6">
+    <div className="min-h-screen bg-zinc-950 text-white p-3 sm:p-5" dir="ltr">
+      {/* Top Flame Kitchen Header */}
+      <header className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 sm:px-5 mb-5 flex flex-wrap items-center justify-between gap-3 shadow-xl">
         <div className="flex items-center gap-3">
-          <ChefHat className="w-8 h-8 text-primary-400" />
-          <h1 className="text-2xl font-bold">{t('kitchen.title')}</h1>
-        </div>
-        <div className="flex items-center gap-4">
-          {!isOnline && (
-            <span className="flex items-center gap-1 px-3 py-1.5 bg-red-600/20 text-red-400 rounded-xl text-sm">
-              <WifiOff className="w-4 h-4" />
-              Offline
-            </span>
-          )}
-          <span className="text-gray-400">{orders.length} {t('kitchen.active_orders')}</span>
-          <button
-            onClick={() => window.location.reload()}
-            className="px-4 py-2 bg-gray-800 rounded-xl hover:bg-gray-700 text-sm"
-          >
-            {t('kitchen.refresh')}
-          </button>
-        </div>
-      </div>
-
-      {orders.length === 0 ? (
-        <div className="flex flex-col items-center justify-center py-20 text-gray-500">
-          <CheckCircle className="w-16 h-16 mb-4" />
-          <p className="text-xl">{t('kitchen.no_orders')}</p>
-          <p className="text-sm mt-2">{t('kitchen.no_orders_msg')}</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {orders.map(order => (
-            <div key={order.id} className="bg-gray-800 rounded-2xl p-4 space-y-3">
-              <div className="flex items-start justify-between">
-                <div>
-                  <h2 className="text-xl font-bold">#{order.orderNumber}</h2>
-                  <p className="text-sm text-gray-400">
-                    {order.table ? `Table ${order.table.number}` : order.customerName || 'Online Order'}
-                  </p>
-                  <p className="text-xs text-gray-500">
-                    {new Date(order.createdAt).toLocaleTimeString(language === 'ar' ? 'ar-SA' : 'en-US')}
-                  </p>
-                </div>
-                <span className={`px-3 py-1 rounded-full text-xs font-semibold ${getStatusColor(order.status)}`}>
-                  {getStatusText(order.status)}
-                </span>
-              </div>
-
-              <div className="border-t border-gray-700 pt-3 space-y-2">
-                {order.items.map(item => (
-                  <div key={item.id} className="flex items-center justify-between">
-                    <div>
-                      <span className="font-medium">{item.quantity}x </span>
-                      <span>{pick(item.menuItem.name, item.menuItem.nameAr)}</span>
-                      {item.notes && (
-                        <p className="text-xs text-yellow-400 mt-0.5">{item.notes}</p>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-2">
-                      <span className={`text-xs px-2 py-0.5 rounded-full ${getStatusColor(item.status)}`}>
-                        {getStatusText(item.status)}
-                      </span>
-                      {item.status === 'PENDING' && (
-                        <button
-                          onClick={() => handleItemStatus(order.id, item.id, 'PREPARING')}
-                          className="p-1.5 bg-blue-600 rounded-lg hover:bg-blue-500"
-                          title={t('kitchen.start_prep')}
-                        >
-                          <Clock size={14} />
-                        </button>
-                      )}
-                      {item.status === 'PREPARING' && (
-                        <button
-                          onClick={() => handleItemStatus(order.id, item.id, 'READY')}
-                          className="p-1.5 bg-green-600 rounded-lg hover:bg-green-500"
-                          title={t('kitchen.mark_done')}
-                        >
-                          <CheckCircle size={14} />
-                        </button>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {order.notes && (
-                <div className="bg-yellow-900/30 text-yellow-300 text-sm p-2 rounded-lg">
-                  {order.notes}
-                </div>
-              )}
-
-              <div className="flex gap-2 pt-2">
-                {order.status === 'PENDING' && (
-                  <button
-                    onClick={() => api.updateOrderStatus(order.id, 'PREPARING')}
-                    className="flex-1 py-2 bg-blue-600 rounded-xl hover:bg-blue-500 text-sm font-medium"
-                  >
-                    <Clock className="w-4 h-4 inline ml-1" />
-                    {t('kitchen.start_prep')}
-                  </button>
-                )}
-                {order.status === 'PREPARING' && (
-                  <button
-                    onClick={() => api.updateOrderStatus(order.id, 'READY')}
-                    className="flex-1 py-2 bg-green-600 rounded-xl hover:bg-green-500 text-sm font-medium"
-                  >
-                    <CheckCircle className="w-4 h-4 inline ml-1" />
-                    {t('kitchen.mark_done')}
-                  </button>
-                )}
-                {order.status === 'READY' && (
-                  <button
-                    onClick={() => api.updateOrderStatus(order.id, 'DELIVERED')}
-                    className="flex-1 py-2 bg-gray-600 rounded-xl hover:bg-gray-500 text-sm font-medium"
-                  >
-                    <CheckCircle className="w-4 h-4 inline ml-1" />
-                    {t('kitchen.delivered')}
-                  </button>
-                )}
-              </div>
+          <img src="/images/flame-logo.png" alt="Flame" className="w-11 h-11 rounded-full" />
+          <div>
+            <div className="flex items-center gap-2">
+              <h1 className="text-lg sm:text-xl font-black tracking-tight">FLAME KITCHEN DISPLAY</h1>
+              <span
+                className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-bold border ${
+                  socketConnected
+                    ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
+                    : 'bg-amber-500/15 text-amber-300 border-amber-500/30'
+                }`}
+              >
+                <Radio size={11} className={socketConnected ? 'animate-pulse' : ''} />
+                {socketConnected ? 'LIVE SYNC' : 'CONNECTING'}
+              </span>
             </div>
+            <p className="text-xs text-zinc-400">
+              11 Wind Street, Swansea · Chef: {user?.name || 'Kitchen'}
+            </p>
+          </div>
+        </div>
+
+        {/* Status Filter Pills */}
+        <div className="flex flex-wrap items-center gap-1.5 bg-zinc-950 p-1 rounded-xl border border-zinc-800">
+          {(['ALL', 'PENDING', 'PREPARING', 'READY'] as const).map(tab => (
+            <button
+              key={tab}
+              onClick={() => setStatusFilter(tab)}
+              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition-all ${
+                statusFilter === tab
+                  ? 'bg-gradient-to-r from-red-600 to-orange-500 text-white'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              {tab} ({counts[tab]})
+            </button>
           ))}
         </div>
+
+        <div className="flex items-center gap-2">
+          {!isOnline && (
+            <span className="flex items-center gap-1 px-3 py-1.5 bg-red-600/20 text-red-400 rounded-xl text-xs font-bold">
+              <WifiOff className="w-4 h-4" /> Offline
+            </span>
+          )}
+          <button
+            onClick={() => setSoundEnabled(!soundEnabled)}
+            className="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200"
+            title={soundEnabled ? 'Mute Bell' : 'Unmute Bell'}
+          >
+            {soundEnabled ? <Volume2 size={17} className="text-orange-400" /> : <VolumeX size={17} />}
+          </button>
+          <button
+            onClick={() => loadOrders(false)}
+            className="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200"
+            title="Sync Now"
+          >
+            <RefreshCw size={17} className={refreshing ? 'animate-spin text-orange-400' : ''} />
+          </button>
+          <button
+            onClick={() => navigate('/admin/pos')}
+            className="px-3.5 py-2 rounded-xl bg-orange-500/20 hover:bg-orange-500/30 border border-orange-500/40 text-orange-300 text-xs font-bold flex items-center gap-1.5"
+          >
+            <CreditCard size={14} /> Open POS
+          </button>
+        </div>
+      </header>
+
+      {/* Active Tickets Grid */}
+      {visibleOrders.length === 0 ? (
+        <div className="flex flex-col items-center justify-center py-24 text-zinc-500 bg-zinc-900/40 rounded-3xl border border-zinc-800/70">
+          <Utensils className="w-14 h-14 mb-3 text-orange-500/40" />
+          <p className="text-xl font-bold text-zinc-300">All Caught Up — Grill Pass Clear</p>
+          <p className="text-sm mt-1">New customer & cashier orders appear here instantaneously with sound alert</p>
+        </div>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+          {visibleOrders.map(order => {
+            const elapsed = formatElapsed(order.createdAt)
+            const borderTone =
+              order.status === 'READY'
+                ? 'border-emerald-500/60 shadow-emerald-950/30'
+                : order.status === 'PREPARING'
+                ? 'border-blue-500/60 shadow-blue-950/30'
+                : elapsed.mins >= 12
+                ? 'border-red-500 shadow-red-950/40 animate-pulse'
+                : 'border-amber-500/50 shadow-orange-950/20'
+
+            return (
+              <div
+                key={order.id}
+                className={`bg-zinc-900 border-2 ${borderTone} rounded-2xl p-4 flex flex-col justify-between space-y-3 shadow-xl transition-all`}
+              >
+                <div>
+                  {/* Ticket Header */}
+                  <div className="flex items-start justify-between gap-2 pb-3 border-b border-zinc-800">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <h2 className="text-2xl font-black text-white">#{order.orderNumber}</h2>
+                        <span className="px-2 py-0.5 rounded-md bg-zinc-800 text-[11px] font-bold text-orange-300">
+                          {order.table ? `Table ${order.table.number}` : order.type.replace('_', '-')}
+                        </span>
+                      </div>
+                      <p className="text-xs text-zinc-400 mt-0.5">
+                        {order.customerName || (order.isOnlineOrder ? 'Online Guest' : 'Counter Guest')}
+                        {order.paymentStatus === 'PAID' ? ' · PAID' : ' · UNPAID'}
+                      </p>
+                    </div>
+
+                    <div className="text-right">
+                      <span
+                        className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg font-mono text-xs font-black ${
+                          elapsed.mins >= 12
+                            ? 'bg-red-600 text-white'
+                            : elapsed.mins >= 6
+                            ? 'bg-amber-500/20 text-amber-300'
+                            : 'bg-zinc-800 text-zinc-200'
+                        }`}
+                      >
+                        <Clock size={12} /> {elapsed.text}
+                      </span>
+                      <div className="mt-1 flex justify-end">
+                        <button
+                          onClick={() => setPrintOrder(order)}
+                          className="text-[11px] text-zinc-400 hover:text-white flex items-center gap-1"
+                          title="Print Short KOT Slip"
+                        >
+                          <Printer size={12} /> KOT
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Line Items with Addons & Stuffings */}
+                  <div className="py-3 space-y-2.5">
+                    {order.items.map(item => {
+                      const modNames = resolveOrderItemModifierNames(item)
+                      return (
+                        <div
+                          key={item.id}
+                          className={`p-2.5 rounded-xl border transition-all ${
+                            item.status === 'READY'
+                              ? 'bg-emerald-500/10 border-emerald-500/30'
+                              : item.status === 'PREPARING'
+                              ? 'bg-blue-500/10 border-blue-500/30'
+                              : 'bg-zinc-950 border-zinc-800'
+                          }`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div>
+                              <span className="text-base font-black text-amber-400 mr-1.5">{item.quantity}x</span>
+                              <span className="font-bold text-sm text-white">{item.menuItem?.name || 'Dish'}</span>
+                            </div>
+                            <div className="flex items-center gap-1 shrink-0">
+                              {item.status === 'PENDING' && (
+                                <button
+                                  onClick={() => handleItemStatus(order.id, item.id, 'PREPARING')}
+                                  className="px-2 py-1 bg-blue-600 hover:bg-blue-500 rounded-lg text-[10px] font-bold"
+                                >
+                                  Cook
+                                </button>
+                              )}
+                              {item.status === 'PREPARING' && (
+                                <button
+                                  onClick={() => handleItemStatus(order.id, item.id, 'READY')}
+                                  className="px-2 py-1 bg-emerald-600 hover:bg-emerald-500 rounded-lg text-[10px] font-bold"
+                                >
+                                  Done
+                                </button>
+                              )}
+                              {item.status === 'READY' && (
+                                <CheckCircle size={15} className="text-emerald-400" />
+                              )}
+                            </div>
+                          </div>
+
+                          {modNames.length > 0 && (
+                            <div className="flex flex-wrap gap-1 mt-1.5">
+                              {modNames.map((m, idx) => (
+                                <span key={idx} className="text-[11px] px-2 py-0.5 rounded bg-orange-500/15 text-orange-300 font-semibold">
+                                  + {m}
+                                </span>
+                              ))}
+                            </div>
+                          )}
+
+                          {item.notes && (
+                            <p className="text-xs text-yellow-300 mt-1 font-medium">* {item.notes}</p>
+                          )}
+                        </div>
+                      )
+                    })}
+                  </div>
+
+                  {order.notes && (
+                    <div className="bg-amber-500/15 border border-amber-500/30 text-amber-200 text-xs p-2.5 rounded-xl font-semibold">
+                      ORDER NOTE: {order.notes}
+                    </div>
+                  )}
+                </div>
+
+                {/* Big Touch Order Bump Buttons */}
+                <div className="flex gap-2 pt-2 border-t border-zinc-800">
+                  {order.status === 'PENDING' && (
+                    <button
+                      onClick={() => handleOrderStatus(order.id, 'PREPARING')}
+                      className="flex-1 py-3 bg-blue-600 hover:bg-blue-500 rounded-xl text-sm font-black active:scale-95 transition-all flex items-center justify-center gap-1.5"
+                    >
+                      <Clock size={16} /> Start Grilling
+                    </button>
+                  )}
+                  {order.status === 'PREPARING' && (
+                    <button
+                      onClick={() => handleOrderStatus(order.id, 'READY')}
+                      className="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 rounded-xl text-sm font-black active:scale-95 transition-all flex items-center justify-center gap-1.5"
+                    >
+                      <CheckCircle size={16} /> Mark Ready
+                    </button>
+                  )}
+                  {order.status === 'READY' && (
+                    <button
+                      onClick={() => handleOrderStatus(order.id, 'DELIVERED')}
+                      className="flex-1 py-3 bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 rounded-xl text-sm font-black active:scale-95 transition-all flex items-center justify-center gap-1.5"
+                    >
+                      <CheckCircle size={16} /> Bump / Handed Out
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+
+      {printOrder && (
+        <BrandedReceiptModal
+          order={printOrder}
+          initialFormat="kot"
+          onClose={() => setPrintOrder(null)}
+        />
       )}
     </div>
   )

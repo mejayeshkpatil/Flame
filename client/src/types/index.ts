@@ -49,6 +49,25 @@ export interface StudentMember {
   createdAt?: string
 }
 
+export interface Offer {
+  id: string
+  businessId: string
+  title: string
+  subtitle?: string | null
+  description?: string | null
+  badge?: string | null
+  promoCode?: string | null
+  discountType: 'PERCENT' | 'FIXED'
+  discountValue: number
+  minOrder: number
+  image?: string | null
+  isActive: boolean
+  isFeatured: boolean
+  validUntil?: string | null
+  sortOrder: number
+  createdAt?: string
+}
+
 export interface MenuCategory {
   id: string
   name: string

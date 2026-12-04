@@ -23,11 +23,11 @@ router.get('/orders/:id', authenticate, async (req: AuthRequest, res: Response) 
 
     const invoice = {
       header: {
-        businessName: business?.nameAr || business?.name || '',
-        businessLogo: business?.logo || null,
-        taxNumber: '', // Add if available in settings
-        address: '',
-        phone: '',
+        businessName: business?.name || 'Flame Kebab House',
+        businessLogo: business?.logo || '/images/flame-logo.png',
+        taxNumber: '',
+        address: '11 Wind Street, Swansea SA1 1DP',
+        phone: '07393 063941',
       },
       order: {
         number: order.orderNumber,
@@ -38,7 +38,7 @@ router.get('/orders/:id', authenticate, async (req: AuthRequest, res: Response) 
         cashier: order.cashier?.name || null,
       },
       items: order.items.map(item => ({
-        name: item.menuItem.nameAr || item.menuItem.name,
+        name: item.menuItem.name,
         quantity: item.quantity,
         price: item.price,
         total: item.price * item.quantity,
@@ -58,9 +58,8 @@ router.get('/orders/:id', authenticate, async (req: AuthRequest, res: Response) 
         status: order.paymentStatus,
       },
       footer: {
-        thankYou: 'شكراً لزيارتكم',
-        thankYouFr: 'Merci de votre visite',
-        thankYouEn: 'Thank you for your visit',
+        thankYou: 'Thank you for dining with Flame Kebab House!',
+        thankYouEn: 'Fresh. Tasty. Flame. | 11 Wind Street, Swansea',
       },
     }
 
@@ -84,35 +83,37 @@ router.get('/orders/:id/print', authenticate, async (req: AuthRequest, res: Resp
     if (!order) return res.status(404).json({ error: 'Order not found' })
 
     const business = await prisma.business.findUnique({ where: { id: order.businessId } })
-    const businessName = business?.nameAr || business?.name || 'Restaurant'
-    const currency = business?.currency === 'DZD' ? 'د.ج' : 'DA'
+    const businessName = business?.name || 'Flame Kebab House'
+    const currency = business?.currency === 'GBP' ? '£' : business?.currency || '£'
 
     let print = ''
     print += `${'='.repeat(32)}\n`
-    print += `  ${businessName}\n`
+    print += `  ${businessName.toUpperCase()}\n`
+    print += `  11 Wind Street, Swansea SA1 1DP\n`
+    print += `  Tel: 07393 063941\n`
     print += `${'='.repeat(32)}\n`
-    print += `فاتورة #${order.orderNumber}\n`
-    print += `تاريخ: ${new Date(order.createdAt).toLocaleDateString('ar-DZ')}\n`
-    if (order.table) print += `طاولة: ${order.table.number}\n`
+    print += `Order #${order.orderNumber}\n`
+    print += `Date: ${new Date(order.createdAt).toLocaleString('en-GB')}\n`
+    if (order.table) print += `Table: ${order.table.number}\n`
     print += `${'-'.repeat(32)}\n`
 
     for (const item of order.items) {
-      const name = item.menuItem.nameAr || item.menuItem.name
-      print += `${name}\n`
-      print += `  x${item.quantity} @ ${item.price.toFixed(2)} ${currency}\n`
-      print += `  ${(item.price * item.quantity).toFixed(2)} ${currency}\n`
+      const name = item.menuItem.name
+      print += `${item.quantity}x ${name}\n`
+      print += `   @ ${currency}${item.price.toFixed(2)} = ${currency}${(item.price * item.quantity).toFixed(2)}\n`
     }
 
     print += `${'-'.repeat(32)}\n`
-    print += `المجموع الفرعي: ${order.subtotal.toFixed(2)} ${currency}\n`
-    print += `الضريبة:        ${order.tax.toFixed(2)} ${currency}\n`
-    if (order.serviceCharge > 0) print += `خدمة:           ${order.serviceCharge.toFixed(2)} ${currency}\n`
+    print += `Subtotal:       ${currency}${order.subtotal.toFixed(2)}\n`
+    if (order.discount > 0) print += `Discount:      -${currency}${order.discount.toFixed(2)}\n`
+    if (order.tax > 0) print += `Tax:            ${currency}${order.tax.toFixed(2)}\n`
+    if (order.serviceCharge > 0) print += `Service:        ${currency}${order.serviceCharge.toFixed(2)}\n`
     print += `${'='.repeat(32)}\n`
-    print += `الإجمالي:       ${order.total.toFixed(2)} ${currency}\n`
-    print += `الحالة:         ${order.paymentStatus === 'PAID' ? 'مدفوع' : 'غير مدفوع'}\n`
+    print += `TOTAL:          ${currency}${order.total.toFixed(2)}\n`
+    print += `Status:         ${order.paymentStatus}\n`
     print += `${'='.repeat(32)}\n`
-    print += `\nشكراً لزيارتكم ${businessName}\n`
-    print += `نتمنى لكم يوماً سعيداً!\n`
+    print += `\nThank you for choosing ${businessName}!\n`
+    print += `Fresh. Tasty. Flame.\n`
     print += `\n${'='.repeat(32)}\n`
 
     res.type('text/plain; charset=utf-8').send(print)

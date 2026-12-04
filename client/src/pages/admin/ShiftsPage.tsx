@@ -17,7 +17,7 @@ export default function ShiftsPage() {
   const loadShifts = () => {
     api.get('/employees/shifts')
       .then(res => setShifts(res.data))
-      .catch(() => toast.error('فشل تحميل المناوبات'))
+      .catch(() => toast.error('Failed to load shifts'))
       .finally(() => setLoading(false))
   }
 
@@ -28,43 +28,43 @@ export default function ShiftsPage() {
     const form = new FormData(e.currentTarget)
     const data = {
       name: form.get('name'),
-      nameAr: form.get('nameAr'),
+      nameAr: form.get('name'),
       startTime: form.get('startTime'),
       endTime: form.get('endTime'),
     }
     try {
       if (editingShift) {
         await api.put(`/employees/shifts/${editingShift.id}`, data)
-        toast.success('تم تحديث المناوبة')
+        toast.success('Shift updated')
       } else {
         await api.post('/employees/shifts', data)
-        toast.success('تم إضافة المناوبة')
+        toast.success('Shift added')
       }
       setShowModal(false)
       setEditingShift(null)
       loadShifts()
-    } catch { toast.error('فشل الحفظ') }
+    } catch { toast.error('Failed to save shift') }
   }
 
   const handleDelete = async (id: string) => {
     if (!confirm(t('confirm_delete'))) return
     try {
       await api.delete(`/employees/shifts/${id}`)
-      toast.success('تم الحذف')
+      toast.success('Shift deleted')
       loadShifts()
-    } catch { toast.error('فشل الحذف') }
+    } catch { toast.error('Delete failed') }
   }
 
   const getDays = (mask: number) => DAYS.filter((_, i) => mask & (1 << i))
 
-  if (loading) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" /></div>
+  if (loading) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" /></div>
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">{t('nav.shifts')}</h1>
-          <p className="text-sm text-gray-500 mt-0.5">{t('employees.subtitle')}</p>
+          <h1 className="text-2xl font-bold">{t('nav.shifts')}</h1>
+          <p className="text-sm text-zinc-400 mt-0.5">{t('employees.subtitle')}</p>
         </div>
         <button onClick={() => { setEditingShift(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
           <Plus size={18} /> {t('employees.add_shift')}
@@ -73,46 +73,45 @@ export default function ShiftsPage() {
 
       <div className="grid gap-4">
         {shifts.map(shift => (
-          <div key={shift.id} className="card flex items-center justify-between">
+          <div key={shift.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5 flex items-center justify-between gap-4">
             <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-emerald-100 rounded-xl flex items-center justify-center">
-                <Clock className="text-emerald-600" size={24} />
+              <div className="w-12 h-12 bg-orange-500/15 rounded-xl flex items-center justify-center">
+                <Clock className="text-orange-400" size={24} />
               </div>
               <div>
-                <h3 className="font-medium">{shift.nameAr || shift.name}</h3>
-                <p className="text-sm text-gray-500">{shift.startTime} - {shift.endTime}</p>
-                <div className="flex gap-1 mt-1">
+                <h3 className="font-semibold text-white">{shift.name}</h3>
+                <p className="text-sm text-zinc-400">{shift.startTime} - {shift.endTime}</p>
+                <div className="flex flex-wrap gap-1 mt-1.5">
                   {getDays(shift.days).map(d => (
-                    <span key={d} className="text-xs bg-gray-100 px-1.5 py-0.5 rounded">{d}</span>
+                    <span key={d} className="text-xs bg-zinc-800 text-zinc-300 px-2 py-0.5 rounded">{d}</span>
                   ))}
                 </div>
               </div>
             </div>
             <div className="flex items-center gap-2">
-              {shift._count && <span className="text-xs text-gray-400">{shift._count.users} {t('employees.name')}</span>}
-              <button onClick={() => { setEditingShift(shift); setShowModal(true) }} className="p-2 hover:bg-gray-100 rounded-lg"><Edit2 size={16} /></button>
-              <button onClick={() => handleDelete(shift.id)} className="p-2 hover:bg-red-50 text-red-500 rounded-lg"><Trash2 size={16} /></button>
+              {shift._count && <span className="text-xs text-zinc-400">{shift._count.users} staff</span>}
+              <button onClick={() => { setEditingShift(shift); setShowModal(true) }} className="p-2 hover:bg-zinc-800 rounded-lg text-zinc-300"><Edit2 size={16} /></button>
+              <button onClick={() => handleDelete(shift.id)} className="p-2 hover:bg-red-500/20 text-red-400 rounded-lg"><Trash2 size={16} /></button>
             </div>
           </div>
         ))}
-        {!shifts.length && <p className="text-gray-400 text-center py-10">{t('no_data')}</p>}
+        {!shifts.length && <p className="text-zinc-500 text-center py-10">{t('no_data')}</p>}
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
-            <h2 className="font-bold mb-4">{editingShift ? t('edit') : t('employees.add_shift')}</h2>
+        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
+            <h2 className="font-bold text-lg mb-4 text-white">{editingShift ? t('edit') : t('employees.add_shift')}</h2>
             <form onSubmit={handleSave} className="space-y-4">
-              <input name="name" defaultValue={editingShift?.name} placeholder={t('employees.name') + ' (EN)'} className="input-field" required />
-              <input name="nameAr" defaultValue={editingShift?.nameAr || ''} placeholder={t('employees.name') + ' (AR)'} className="input-field" />
+              <input name="name" defaultValue={editingShift?.name} placeholder="Shift Name (e.g. Late Wind St Shift)" className="input-field" required />
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="text-sm text-gray-500 mb-1 block">{t('employees.shift')} - {t('employees.name')}</label>
-                  <input type="time" name="startTime" defaultValue={editingShift?.startTime || '09:00'} className="input-field" required />
+                  <label className="text-sm text-zinc-300 mb-1 block">Start Time</label>
+                  <input type="time" name="startTime" defaultValue={editingShift?.startTime || '18:00'} className="input-field" required />
                 </div>
                 <div>
-                  <label className="text-sm text-gray-500 mb-1 block">End</label>
-                  <input type="time" name="endTime" defaultValue={editingShift?.endTime || '17:00'} className="input-field" required />
+                  <label className="text-sm text-zinc-300 mb-1 block">End Time</label>
+                  <input type="time" name="endTime" defaultValue={editingShift?.endTime || '03:00'} className="input-field" required />
                 </div>
               </div>
               <div className="flex gap-2 justify-end">

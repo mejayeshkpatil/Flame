@@ -25,6 +25,9 @@ import OrderTrackingPage from './pages/OrderTrackingPage'
 import ConsumerHomePage from './pages/ConsumerHomePage'
 import StudentPassPage from './pages/StudentPassPage'
 import StudentsPage from './pages/admin/StudentsPage'
+import OffersPage from './pages/OffersPage'
+import OffersManagementPage from './pages/admin/OffersManagementPage'
+import { Flame } from 'lucide-react'
 
 function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?: string[] }) {
   const { isAuthenticated, user } = useAuthStore()
@@ -43,9 +46,11 @@ function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?
 
 function LoadingSpinner() {
   return (
-    <div className="flex flex-col items-center gap-3 min-h-screen justify-center">
-      <div className="w-10 h-10 border-4 border-emerald-500 border-t-transparent rounded-full animate-spin" />
-      <p className="text-slate-400">Loading...</p>
+    <div className="flex flex-col items-center gap-3 min-h-screen justify-center bg-zinc-950 text-white">
+      <div className="w-14 h-14 rounded-full bg-orange-500/15 border border-orange-500/40 flex items-center justify-center animate-pulse">
+        <Flame className="w-7 h-7 text-orange-400" />
+      </div>
+      <p className="text-zinc-400 text-sm font-semibold">Loading Flame Kebab House...</p>
     </div>
   )
 }
@@ -72,6 +77,7 @@ export default function App() {
       <Route path="/order/:orderNumber" element={<OrderTrackingPage />} />
       <Route path="/consumer" element={<ConsumerHomePage />} />
       <Route path="/student-pass" element={<StudentPassPage />} />
+      <Route path="/offers" element={<OffersPage />} />
 
       {/* Protected admin routes */}
       <Route
@@ -84,6 +90,7 @@ export default function App() {
       >
         <Route index element={<DashboardPage />} />
         <Route path="menu" element={<MenuManagementPage />} />
+        <Route path="offers" element={<OffersManagementPage />} />
         <Route path="orders" element={<OrdersPage />} />
         <Route path="pos" element={<POSPage />} />
         <Route path="tables" element={<TablesPage />} />

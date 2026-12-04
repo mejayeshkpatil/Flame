@@ -4,7 +4,7 @@ import type { Language } from './translations'
 interface LanguageContextType {
   language: Language
   setLanguage: (lang: Language) => void
-  dir: 'rtl' | 'ltr'
+  dir: 'ltr'
 }
 
 const LanguageContext = createContext<LanguageContextType>({
@@ -14,26 +14,20 @@ const LanguageContext = createContext<LanguageContextType>({
 })
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
-  const [language, setLanguageState] = useState<Language>(() => {
-    const userSelected = localStorage.getItem('language_user_selected') === '1'
-    const saved = localStorage.getItem('language') as Language | null
-    return (userSelected && saved) || 'en'
-  })
+  const [language, setLanguageState] = useState<Language>('en')
 
   useEffect(() => {
-    localStorage.setItem('language', language)
-    document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr'
-    document.documentElement.lang = language
+    localStorage.setItem('language', 'en')
+    document.documentElement.dir = 'ltr'
+    document.documentElement.lang = 'en'
   }, [language])
 
-  const setLanguage = (lang: Language) => {
-    setLanguageState(lang)
+  const setLanguage = () => {
+    setLanguageState('en')
   }
 
-  const dir = language === 'ar' ? 'rtl' : 'ltr'
-
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, dir }}>
+    <LanguageContext.Provider value={{ language: 'en', setLanguage, dir: 'ltr' }}>
       {children}
     </LanguageContext.Provider>
   )

@@ -29,6 +29,7 @@ model Business {
   shifts            Shift[]
   wifiQrCodes       WifiQrCode[]
   studentMembers    StudentMember[]
+  offers            Offer[]
 }
 
 model User {
@@ -355,4 +356,25 @@ model StudentMember {
   createdAt       DateTime  @default(now())
   updatedAt       DateTime  @updatedAt
   orders          Order[]
+}
+
+model Offer {
+  id            String    @id @default(uuid())
+  businessId    String
+  business      Business  @relation(fields: [businessId], references: [id])
+  title         String
+  subtitle      String?
+  description   String?
+  badge         String?
+  promoCode     String?   @unique
+  discountType  String    @default("PERCENT") // PERCENT, FIXED
+  discountValue Float     @default(0)
+  minOrder      Float     @default(0)
+  image         String?
+  isActive      Boolean   @default(true)
+  isFeatured    Boolean   @default(true)
+  validUntil    DateTime?
+  sortOrder     Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
 }

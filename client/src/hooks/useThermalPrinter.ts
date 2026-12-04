@@ -14,7 +14,7 @@ export function useThermalPrinter() {
 
   const connectPrinter = useCallback(async () => {
     if (!navigator.usb) {
-      toast.error('متصفحك لا يدعم WebUSB - استخدم Chrome أو Edge')
+      toast.error('WebUSB is not supported in this browser — use Chrome or Edge, or use Instant Browser Print')
       return null
     }
 
@@ -27,11 +27,11 @@ export function useThermalPrinter() {
       await selectedDevice.selectConfiguration(1)
       await selectedDevice.claimInterface(0)
       setDevice(selectedDevice)
-      toast.success('تم الاتصال بالطابعة')
+      toast.success('USB Thermal Printer connected!')
       return selectedDevice
     } catch (err: any) {
       if (err.name !== 'NotFoundError') {
-        toast.error('فشل الاتصال بالطابعة: ' + err.message)
+        toast.error('Printer connection failed: ' + err.message)
       }
       return null
     } finally {
@@ -41,7 +41,7 @@ export function useThermalPrinter() {
 
   const printReceipt = useCallback(async (receiptData: string) => {
     if (!device) {
-      toast.error('الرجاء الاتصال بطابعة أولاً')
+      toast.error('Please connect a USB thermal printer first')
       return false
     }
 
@@ -51,14 +51,14 @@ export function useThermalPrinter() {
       await device.transferOut(1, data as unknown as BufferSource)
       return true
     } catch (err: any) {
-      toast.error('فشل الطباعة: ' + err.message)
+      toast.error('Print failed: ' + err.message)
       return false
     }
   }, [device])
 
   const printRaw = useCallback(async (data: Uint8Array) => {
     if (!device) {
-      toast.error('الرجاء الاتصال بطابعة أولاً')
+      toast.error('Please connect a USB thermal printer first')
       return false
     }
 
@@ -66,7 +66,7 @@ export function useThermalPrinter() {
       await device.transferOut(1, data as unknown as BufferSource)
       return true
     } catch (err: any) {
-      toast.error('فشل الطباعة: ' + err.message)
+      toast.error('Print failed: ' + err.message)
       return false
     }
   }, [device])

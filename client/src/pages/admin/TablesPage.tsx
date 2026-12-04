@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { api } from '../../services/api'
+import { getSocket, joinBusinessRoom } from '../../services/socket'
 import { useAuthStore } from '../../store/authStore'
 import { Table } from '../../types'
 import FloorPlanCanvas from '../../components/FloorPlanCanvas'
@@ -42,7 +43,23 @@ export default function TablesPage() {
 
   useEffect(() => {
     loadTables()
-  }, [])
+    if (!business?.id) return
+    const socket = getSocket(undefined, business.id)
+    joinBusinessRoom(business.id)
+    const onLiveTableChange = () => loadTables()
+    socket.on('table:updated', onLiveTableChange)
+    socket.on('order:new', onLiveTableChange)
+    socket.on('order:statusUpdate', onLiveTableChange)
+    socket.on('order:paymentUpdate', onLiveTableChange)
+    socket.on('order:cancelled', onLiveTableChange)
+    return () => {
+      socket.off('table:updated', onLiveTableChange)
+      socket.off('order:new', onLiveTableChange)
+      socket.off('order:statusUpdate', onLiveTableChange)
+      socket.off('order:paymentUpdate', onLiveTableChange)
+      socket.off('order:cancelled', onLiveTableChange)
+    }
+  }, [business?.id])
 
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()

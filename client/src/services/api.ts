@@ -47,7 +47,7 @@ api.interceptors.response.use(
             data,
             headers,
           }).catch(() => {})
-          return Promise.reject(new Error('تم حفظ الطلب وسيتم إرساله عند الاتصال بالإنترنت'))
+          return Promise.reject(new Error('Order saved offline and will sync once online'))
         }
       }
     }
@@ -240,6 +240,17 @@ export const apiClient = {
     api.get(`/students${q ? `?q=${encodeURIComponent(q)}` : ''}`).then(r => r.data),
   updateStudent: (id: string, data: any) =>
     api.patch(`/students/${id}`, data).then(r => r.data),
+
+  // Offers & Deals
+  getPublicOffers: (businessId?: string) =>
+    api.get(`/offers/public${businessId ? `?businessId=${businessId}` : ''}`).then(r => r.data),
+  validateOffer: (promoCode: string, subtotal: number, businessId?: string) =>
+    api.post('/offers/validate', { promoCode, subtotal, businessId }).then(r => r.data),
+  getOffers: () => api.get('/offers').then(r => r.data),
+  createOffer: (data: any) => api.post('/offers', data).then(r => r.data),
+  updateOffer: (id: string, data: any) => api.put(`/offers/${id}`, data).then(r => r.data),
+  toggleOffer: (id: string) => api.patch(`/offers/${id}/toggle`).then(r => r.data),
+  deleteOffer: (id: string) => api.delete(`/offers/${id}`).then(r => r.data),
 
   // Raw axios access
   get: api.get.bind(api),

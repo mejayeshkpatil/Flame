@@ -27,6 +27,7 @@ import invoiceRoutes from './routes/invoices'
 import paymentRoutes from './routes/payments'
 import loyaltyRoutes from './routes/loyalty'
 import studentRoutes from './routes/students'
+import offerRoutes from './routes/offers'
 import { apiLimiter, authLimiter } from './middleware/rateLimiter'
 import { sanitizeInput } from './middleware/sanitize'
 import { initSentry, setupSentryErrorHandler } from './sentry'
@@ -125,6 +126,7 @@ app.use('/api/invoices', invoiceRoutes)
 app.use('/api/payments', paymentRoutes)
 app.use('/api/loyalty', loyaltyRoutes)
 app.use('/api/students', studentRoutes)
+app.use('/api/offers', offerRoutes)
 
 // Swagger documentation
 app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, {

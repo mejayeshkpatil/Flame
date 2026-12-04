@@ -1,15 +1,17 @@
 interface ReceiptData {
   businessName: string
-  businessNameAr?: string
+  address: string
+  phone: string
   orderNumber: number
   tableNumber?: string
+  orderType?: string
   cashierName?: string
   items: Array<{
     name: string
-    nameAr?: string
     quantity: number
     price: number
     modifiers?: string[]
+    notes?: string
   }>
   subtotal: number
   tax: number
@@ -30,103 +32,92 @@ function padCenter(text: string, width: number): string {
   return ' '.repeat(left) + text + ' '.repeat(right)
 }
 
-function padRight(text: string, width: number): string {
-  const padding = Math.max(0, width - text.length)
-  return ' '.repeat(padding) + text
-}
-
 export function generateEscPosReceipt(data: ReceiptData): Uint8Array {
   const WIDTH = 32
   const LF = '\n'
   const lines: string[] = []
 
-  // Header
   lines.push('')
-  lines.push(padCenter(data.businessNameAr || data.businessName, WIDTH))
+  lines.push(padCenter(data.businessName.toUpperCase(), WIDTH))
+  lines.push(padCenter(data.address, WIDTH))
+  lines.push(padCenter(`Tel: ${data.phone}`, WIDTH))
   lines.push('='.repeat(WIDTH))
 
-  // Order info
-  lines.push(`طلب #${data.orderNumber}`)
-  if (data.tableNumber) lines.push(`طاولة: ${data.tableNumber}`)
-  if (data.customerName) lines.push(`العميل: ${data.customerName}`)
-  lines.push(`التاريخ: ${data.date}`)
-  if (data.cashierName) lines.push(`الكاشير: ${data.cashierName}`)
+  lines.push(`Order #${data.orderNumber} (${data.orderType || 'POS'})`)
+  if (data.tableNumber) lines.push(`Table: ${data.tableNumber}`)
+  if (data.customerName) lines.push(`Customer: ${data.customerName}`)
+  lines.push(`Date: ${data.date}`)
+  if (data.cashierName) lines.push(`Cashier: ${data.cashierName}`)
   lines.push('-'.repeat(WIDTH))
 
-  // Items header
-  lines.push('الكمية  الصنف               السعر')
+  lines.push('QTY ITEM                  TOTAL')
   lines.push('-'.repeat(WIDTH))
 
-  // Items
   for (const item of data.items) {
-    const name = (item.nameAr || item.name).substring(0, 16)
-    const qty = `${item.quantity}`
-    const price = `${(item.price * item.quantity).toFixed(2)}`
-    lines.push(`${qty.padEnd(4)}   ${name.padEnd(14)} ${price.padStart(8)}`)
+    const name = item.name.substring(0, 18)
+    const qty = `${item.quantity}x`.padEnd(4)
+    const lineTotal = `GBP${(item.price * item.quantity).toFixed(2)}`
+    lines.push(`${qty}${name.padEnd(18)} ${lineTotal.padStart(8)}`)
     if (item.modifiers && item.modifiers.length > 0) {
       for (const mod of item.modifiers) {
-        lines.push(`       ${mod.substring(0, 20)}`)
+        lines.push(`    + ${String(mod).substring(0, 24)}`)
       }
+    }
+    if (item.notes) {
+      lines.push(`    * ${item.notes.substring(0, 24)}`)
     }
   }
 
   lines.push('-'.repeat(WIDTH))
 
-  // Totals
-  const fmtAmount = (label: string, amount: number) => {
-    return `${label.padEnd(20)} ${amount.toFixed(2).padStart(10)}`
-  }
+  const fmtAmount = (label: string, amount: number) =>
+    `${label.padEnd(19)} GBP${amount.toFixed(2).padStart(8)}`
 
-  lines.push(fmtAmount('المجموع الفرعي', data.subtotal))
-  lines.push(fmtAmount('الضريبة', data.tax))
-  if (data.serviceCharge > 0) {
-    lines.push(fmtAmount('خدمة', data.serviceCharge))
-  }
+  lines.push(fmtAmount('Subtotal', data.subtotal))
   if (data.discount > 0) {
-    lines.push(fmtAmount('الخصم', data.discount))
+    lines.push(`${'Discount'.padEnd(18)} -GBP${data.discount.toFixed(2).padStart(8)}`)
+  }
+  if (data.tax > 0) {
+    lines.push(fmtAmount('Tax', data.tax))
+  }
+  if (data.serviceCharge > 0) {
+    lines.push(fmtAmount('Service', data.serviceCharge))
   }
   lines.push('='.repeat(WIDTH))
-  lines.push(fmtAmount('الإجمالي', data.total))
+  lines.push(fmtAmount('TOTAL', data.total))
   lines.push('='.repeat(WIDTH))
 
-  // Payment info
   if (data.paymentMethod) {
-    lines.push(`طريقة الدفع: ${data.paymentMethod}`)
-  }
-  if (data.paymentStatus === 'PAID') {
-    lines.push(padCenter('مدفوع', WIDTH))
+    lines.push(`Payment: ${data.paymentMethod} (${data.paymentStatus || 'PAID'})`)
+  } else if (data.paymentStatus) {
+    lines.push(padCenter(data.paymentStatus, WIDTH))
   }
 
   lines.push('')
-  if (data.footer) {
-    lines.push(padCenter(data.footer, WIDTH))
-  }
-  lines.push(padCenter('شكراً لزيارتكم', WIDTH))
+  lines.push(padCenter(data.footer || 'Fresh. Tasty. Flame.', WIDTH))
+  lines.push(padCenter('Thank you for your order!', WIDTH))
   lines.push('')
   lines.push('')
   lines.push('')
 
-  // Convert to ESC/POS bytes
   const text = lines.join(LF)
   const encoder = new TextEncoder()
   const textBytes = encoder.encode(text)
 
-  // Build ESC/POS command sequence
   const ESC = 0x1B
   const GS = 0x1D
   const LF_BYTE = 0x0A
 
   const commands: number[] = [
-    ESC, 0x40,                         // Initialize printer
-    ESC, 0x61, 0x01,                   // Center alignment
-    ESC, 0x21, 0x30,                   // Double height + double width
-    ...textBytes.slice(0, 40),         // Business name
+    ESC, 0x40,
+    ESC, 0x61, 0x01,
+    ESC, 0x21, 0x30,
+    ...textBytes.slice(0, 40),
     LF_BYTE,
-    LF_BYTE,
-    ESC, 0x61, 0x00,                   // Left alignment
-    ESC, 0x21, 0x00,                   // Normal font
+    ESC, 0x61, 0x00,
+    ESC, 0x21, 0x00,
     ...textBytes.slice(40),
-    GS, 0x56, 0x00,                    // Cut paper
+    GS, 0x56, 0x00,
   ]
 
   return new Uint8Array(commands)
@@ -134,20 +125,34 @@ export function generateEscPosReceipt(data: ReceiptData): Uint8Array {
 
 export function generateReceiptData(order: any, business: any): ReceiptData {
   return {
-    businessName: business.name,
-    businessNameAr: business.nameAr,
+    businessName: business?.name || 'Flame Kebab House',
+    address: '11 Wind Street, Swansea SA1 1DP',
+    phone: '07393 063941',
     orderNumber: order.orderNumber,
     tableNumber: order.table?.number,
+    orderType: order.type,
     cashierName: order.cashier?.name,
-    items: order.items.map((item: any) => ({
-      name: item.menuItem.name,
-      nameAr: item.menuItem.nameAr,
-      quantity: item.quantity,
-      price: item.price,
-      modifiers: item.selectedModifiers
-        ? Object.values(item.selectedModifiers).flat()
-        : undefined,
-    })),
+    items: (order.items || []).map((item: any) => {
+      const modLabels: string[] = []
+      if (item.selectedModifiers && typeof item.selectedModifiers === 'object') {
+        for (const [modId, optIds] of Object.entries(item.selectedModifiers)) {
+          const mod = item.menuItem?.modifiers?.find((m: any) => m.id === modId)
+          if (Array.isArray(optIds)) {
+            for (const optId of optIds) {
+              const opt = mod?.options?.find((o: any) => o.id === optId)
+              modLabels.push(opt ? opt.name : String(optId))
+            }
+          }
+        }
+      }
+      return {
+        name: item.menuItem?.name || 'Item',
+        quantity: item.quantity,
+        price: item.price,
+        modifiers: modLabels,
+        notes: item.notes || undefined,
+      }
+    }),
     subtotal: order.subtotal,
     tax: order.tax,
     serviceCharge: order.serviceCharge,
@@ -155,8 +160,8 @@ export function generateReceiptData(order: any, business: any): ReceiptData {
     total: order.total,
     paymentMethod: order.paymentMethod,
     paymentStatus: order.paymentStatus,
-    date: new Date(order.createdAt).toLocaleDateString('ar-DZ'),
+    date: new Date(order.createdAt).toLocaleString('en-GB'),
     customerName: order.customerName,
-    footer: business.nameAr || business.name,
+    footer: 'Fresh. Tasty. Flame.',
   }
 }

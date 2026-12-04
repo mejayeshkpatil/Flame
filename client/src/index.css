@@ -258,7 +258,47 @@
 
 @keyframes ember-float {
   0%, 100% { transform: translateY(0px) scale(1); opacity: 0.7; }
-  50% { transform: translateY(-10px) scale(1.12); opacity: 1; }
+  50% { transform: translateY(-10px) scale(1.06); opacity: 1; }
+}
+
+@keyframes marquee-scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-marquee {
+  display: flex;
+  width: max-content;
+  animation: marquee-scroll 26s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+@media print {
+  body * {
+    visibility: hidden !important;
+  }
+  .flame-print-root,
+  .flame-print-root * {
+    visibility: visible !important;
+  }
+  .flame-print-root {
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+    margin: 0 !important;
+    padding: 8px !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+  }
+  .flame-print-58 { width: 58mm !important; font-size: 11px !important; }
+  .flame-print-80 { width: 80mm !important; font-size: 12px !important; }
+  .flame-print-kot { width: 80mm !important; font-size: 14px !important; }
+  .flame-print-a4 { width: 100% !important; max-width: 720px !important; }
 }
 
 @keyframes flame-glow {

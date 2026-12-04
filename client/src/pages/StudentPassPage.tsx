@@ -96,13 +96,13 @@ export default function StudentPassPage() {
       <div className="max-w-lg mx-auto px-5 pt-6 pb-4 flex items-center justify-between">
         <button
           onClick={() => navigate('/')}
-          className="p-2.5 rounded-2xl bg-white/10 hover:bg-white/20 transition-colors"
+          className="p-2.5 rounded-2xl bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 transition-colors"
         >
           <ArrowLeft size={20} />
         </button>
         <div className="flex items-center gap-2">
-          <Flame className="text-orange-500" size={22} />
-          <span className="font-bold tracking-tight">Flame Student Club</span>
+          <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-8 h-8 rounded-full" />
+          <span className="font-black tracking-tight">Flame Student Club</span>
         </div>
         <div className="w-10" />
       </div>

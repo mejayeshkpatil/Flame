@@ -2,31 +2,31 @@ import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
 import toast from 'react-hot-toast'
-import { Flame, Eye, EyeOff, LogIn, Lock, Mail, ChefHat, Sparkles } from 'lucide-react'
-import { useTranslation } from 'react-i18next'
+import { Eye, EyeOff, LogIn, Lock, Mail, Sparkles, Delete, KeyRound } from 'lucide-react'
 
 export default function LoginPage() {
+  const [authTab, setAuthTab] = useState<'email' | 'pin'>('email')
   const [email, setEmail] = useState('admin@flame.rest')
   const [password, setPassword] = useState('admin123')
+  const [pin, setPin] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [loading, setLoading] = useState(false)
-  const { t } = useTranslation()
-  const { login } = useAuthStore()
+  const { login, loginWithPin } = useAuthStore()
   const navigate = useNavigate()
   const location = useLocation()
 
-  const from = (location.state as any)?.from?.pathname || '/admin'
+  const from = (location.state as any)?.from?.pathname || '/admin/pos'
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
     if (!email || !password) {
-      toast.error(t('login.email') + ' ' + t('login.password'))
+      toast.error('Please enter your email and password')
       return
     }
     setLoading(true)
     try {
       await login(email.trim(), password)
-      toast.success(t('login.success'))
+      toast.success('Signed in to Flame Staff Portal')
       navigate(from, { replace: true })
     } catch (err: any) {
       toast.error(err.message || 'Login failed')
@@ -35,125 +35,169 @@ export default function LoginPage() {
     }
   }
 
+  const handlePinSubmit = async (overridePin?: string) => {
+    const code = overridePin || pin
+    if (code.length < 4) return
+    setLoading(true)
+    try {
+      await loginWithPin(code)
+      toast.success('PIN unlocked!')
+      navigate(from, { replace: true })
+    } catch (err: any) {
+      toast.error(err.message || 'Invalid PIN')
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return (
-    <div className="min-h-screen bg-gradient-to-br from-surface-950 via-primary-950 to-surface-950 flex items-center justify-center p-5" dir="ltr">
-      {/* Decorative background */}
+    <div className="min-h-screen bg-zinc-950 text-white flex items-center justify-center p-5" dir="ltr">
       <div className="fixed inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-emerald-500/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-primary-500/10 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-gradient-to-br from-primary-500/5 to-emerald-500/5 rounded-full blur-3xl" />
+        <div className="absolute -top-40 -right-40 w-96 h-96 bg-orange-500/15 rounded-full blur-3xl animate-ember" />
+        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-red-600/15 rounded-full blur-3xl animate-ember" />
       </div>
 
       <div className="w-full max-w-md relative">
-        {/* Logo & Brand */}
-        <div className="text-center mb-8">
-          <div className="inline-flex items-center justify-center w-20 h-20 mb-5 rounded-3xl bg-gradient-to-br from-orange-500 to-red-600 shadow-2xl shadow-orange-500/25 animate-bounce-in">
-            <Flame size={36} className="text-white" />
-          </div>
-          <h1 className="text-3xl font-bold text-white tracking-tight">{t('app.name')}</h1>
-          <div className="flex items-center justify-center gap-1.5 mt-2">
-            <Sparkles size={14} className="text-emerald-400" />
-            <p className="text-surface-400 text-sm">{t('app.tagline')}</p>
-            <Sparkles size={14} className="text-emerald-400" />
-          </div>
+        <div className="text-center mb-6">
+          <img
+            src="/images/flame-logo.png"
+            alt="Flame Kebab House"
+            className="w-24 h-24 mx-auto mb-4 rounded-full shadow-2xl shadow-orange-600/20"
+          />
+          <h1 className="text-3xl font-black tracking-tight">FLAME KEBAB HOUSE</h1>
+          <p className="text-orange-400 text-xs font-bold uppercase tracking-widest mt-1">
+            11 Wind Street, Swansea · Staff POS & Kitchen Portal
+          </p>
         </div>
 
-        {/* Login Card */}
-        <div className="bg-white/5 backdrop-blur-xl rounded-4xl p-8 border border-white/10 shadow-2xl">
-          <div className="flex items-center gap-3 mb-7">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center shadow-lg">
-              <ChefHat size={18} className="text-white" />
-            </div>
-            <div>
-              <h2 className="text-lg font-bold text-white">{t('login.title')}</h2>
-              <p className="text-xs text-surface-400">Flame Staff Portal</p>
-            </div>
-          </div>
-
-          <form onSubmit={handleSubmit} className="space-y-5">
-            <div>
-              <label className="text-sm text-surface-300 mb-2 block font-medium">{t('login.email')}</label>
-              <div className="relative group">
-                <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-500 group-focus-within:text-primary-400 transition-colors" />
-                <input
-                  type="email"
-                  value={email}
-                  onChange={e => setEmail(e.target.value)}
-                  className="w-full bg-white/5 border-2 border-white/10 rounded-2xl py-3.5 pl-12 pr-4 text-white placeholder-surface-500 focus:outline-none focus:border-primary-500 focus:bg-white/10 transition-all duration-200"
-                  placeholder="admin@flame.rest"
-                  dir="ltr"
-                />
-              </div>
-            </div>
-
-            <div>
-              <label className="text-sm text-surface-300 mb-2 block font-medium">{t('login.password')}</label>
-              <div className="relative group">
-                <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-surface-500 group-focus-within:text-primary-400 transition-colors" />
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  value={password}
-                  onChange={e => setPassword(e.target.value)}
-                  className="w-full bg-white/5 border-2 border-white/10 rounded-2xl py-3.5 pl-12 pr-12 text-white placeholder-surface-500 focus:outline-none focus:border-primary-500 focus:bg-white/10 transition-all duration-200"
-                  placeholder="••••••••"
-                  dir="ltr"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-surface-500 hover:text-surface-300 transition-colors p-1"
-                >
-                  {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
-                </button>
-              </div>
-            </div>
-
+        <div className="bg-zinc-900/95 backdrop-blur-xl rounded-3xl p-6 sm:p-8 border border-zinc-800 shadow-2xl space-y-6">
+          <div className="grid grid-cols-2 gap-1.5 bg-zinc-950 p-1 rounded-2xl border border-zinc-800">
             <button
-              type="submit"
-              disabled={loading}
-              className="w-full bg-gradient-to-r from-orange-500 to-red-600 hover:from-orange-600 hover:to-red-700 disabled:opacity-50 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-2xl transition-all duration-200 active:scale-[0.98] shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2.5 text-base"
+              type="button"
+              onClick={() => setAuthTab('email')}
+              className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                authTab === 'email' ? 'bg-gradient-to-r from-red-600 to-orange-500 text-white' : 'text-zinc-400 hover:text-white'
+              }`}
             >
-              {loading ? (
-                <div className="w-5 h-5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
-              ) : (
-                <>
-                  <LogIn size={18} />
-                  {t('login.button')}
-                </>
-              )}
+              <Mail size={14} /> Email Login
             </button>
-          </form>
+            <button
+              type="button"
+              onClick={() => setAuthTab('pin')}
+              className={`py-2.5 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
+                authTab === 'pin' ? 'bg-gradient-to-r from-red-600 to-orange-500 text-white' : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <KeyRound size={14} /> Touch PIN Pad
+            </button>
+          </div>
 
-          {/* Test credentials hint */}
-          <div className="mt-6 p-4 bg-white/5 rounded-2xl border border-white/5">
-            <p className="text-xs text-surface-400 mb-2 font-medium flex items-center gap-1.5">
-              <Sparkles size={12} className="text-amber-400" />
-              {t('login.test_credentials')}
+          {authTab === 'email' ? (
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div>
+                <label className="text-xs text-zinc-300 mb-1.5 block font-semibold">Staff Email</label>
+                <div className="relative">
+                  <Mail size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" />
+                  <input
+                    type="email"
+                    value={email}
+                    onChange={e => setEmail(e.target.value)}
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl py-3.5 pl-11 pr-4 text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500 text-sm"
+                    placeholder="admin@flame.rest"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs text-zinc-300 mb-1.5 block font-semibold">Password</label>
+                <div className="relative">
+                  <Lock size={16} className="absolute left-4 top-1/2 -translate-y-1/2 text-zinc-500" />
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    value={password}
+                    onChange={e => setPassword(e.target.value)}
+                    className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl py-3.5 pl-11 pr-11 text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500 text-sm"
+                    placeholder="••••••••"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 p-1"
+                  >
+                    {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
+                  </button>
+                </div>
+              </div>
+
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 disabled:opacity-50 text-white font-black py-3.5 rounded-2xl transition-all active:scale-[0.98] shadow-lg flex items-center justify-center gap-2"
+              >
+                <LogIn size={18} /> {loading ? 'Signing in...' : 'Sign In'}
+              </button>
+            </form>
+          ) : (
+            <div className="space-y-4">
+              <div className="bg-zinc-950 border border-zinc-800 rounded-2xl py-3 text-center font-mono text-2xl tracking-[0.4em] text-amber-400 min-h-[52px] flex items-center justify-center">
+                {pin ? '•'.repeat(pin.length) : <span className="text-xs tracking-normal text-zinc-500">Enter 4-digit PIN</span>}
+              </div>
+              <div className="grid grid-cols-3 gap-2">
+                {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'BS'].map(k => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => {
+                      if (k === 'C') setPin('')
+                      else if (k === 'BS') setPin(p => p.slice(0, -1))
+                      else setPin(p => (p.length < 6 ? p + k : p))
+                    }}
+                    className="py-3.5 rounded-xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 font-bold text-lg active:scale-95 flex items-center justify-center"
+                  >
+                    {k === 'BS' ? <Delete size={18} /> : k}
+                  </button>
+                ))}
+              </div>
+              <button
+                type="button"
+                onClick={() => handlePinSubmit()}
+                disabled={loading || pin.length < 4}
+                className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 font-black disabled:opacity-40"
+              >
+                {loading ? 'Unlocking...' : 'Unlock with PIN'}
+              </button>
+            </div>
+          )}
+
+          <div className="p-4 bg-zinc-950 rounded-2xl border border-zinc-800 space-y-2 text-xs">
+            <p className="text-zinc-400 font-semibold flex items-center gap-1.5">
+              <Sparkles size={12} className="text-amber-400" /> Quick Staff Access (1-Click):
             </p>
-            <div className="space-y-1.5 text-xs text-surface-400">
-              <p className="flex items-center gap-2">
-                <span className="badge bg-orange-500/20 text-orange-300 border-0">{t('roles.ADMIN')}</span>
-                <span dir="ltr" className="text-surface-200">admin@flame.rest</span>
-                <span className="text-surface-500">/</span>
-                <span dir="ltr" className="text-surface-200">admin123</span>
-              </p>
-              <p className="flex items-center gap-2">
-                <span className="badge bg-emerald-500/20 text-emerald-300 border-0">{t('roles.CASHIER')}</span>
-                <button type="button" onClick={() => { setEmail('cashier@flame.rest'); setPassword('cashier123') }} className="text-surface-300 hover:text-white underline" dir="ltr">cashier@flame.rest</button>
-                <span className="text-surface-500">/ cashier123</span>
-              </p>
-              <p className="flex items-center gap-2">
-                <span className="badge bg-amber-500/20 text-amber-300 border-0">{t('roles.CHEF')}</span>
-                <button type="button" onClick={() => { setEmail('chef@flame.rest'); setPassword('chef123') }} className="text-surface-300 hover:text-white underline" dir="ltr">chef@flame.rest</button>
-                <span className="text-surface-500">/ chef123</span>
-              </p>
+            <div className="grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => { setEmail('admin@flame.rest'); setPassword('admin123'); handlePinSubmit('1001') }}
+                className="p-2 rounded-xl bg-orange-500/15 border border-orange-500/30 text-orange-300 font-bold hover:bg-orange-500/25"
+              >
+                Admin · 1001
+              </button>
+              <button
+                type="button"
+                onClick={() => { setEmail('cashier@flame.rest'); setPassword('cashier123'); handlePinSubmit('2002') }}
+                className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold hover:bg-emerald-500/25"
+              >
+                Cashier · 2002
+              </button>
+              <button
+                type="button"
+                onClick={() => { setEmail('chef@flame.rest'); setPassword('chef123'); handlePinSubmit('3003') }}
+                className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold hover:bg-amber-500/25"
+              >
+                Chef · 3003
+              </button>
             </div>
           </div>
         </div>
-
-        <p className="text-center text-xs text-surface-600 mt-6 tracking-wide">
-          RestaurantOS v2.0 &mdash; {t('app.tagline')}
-        </p>
       </div>
     </div>
   )

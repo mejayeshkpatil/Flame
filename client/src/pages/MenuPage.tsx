@@ -2,12 +2,13 @@ import { useState, useEffect } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from '../i18n/useTranslation'
 import { api } from '../services/api'
+import { getSocket, joinBusinessRoom } from '../services/socket'
 import { useCart } from '../store/CartContext'
 import { useNetworkStatus } from '../hooks/useNetworkStatus'
 import { MenuCategory, MenuItem } from '../types'
 import {
   ShoppingCart, Plus, Home, Bell, Search, Timer, X,
-  GraduationCap, Flame, Sparkles, ShoppingBag,
+  GraduationCap, Flame, Sparkles, ShoppingBag, Tag,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -86,20 +87,27 @@ export default function MenuPage() {
 
   useEffect(() => {
     if (!businessId) return
-    api.getCategories(businessId)
-      .then((data: MenuCategory[]) => {
-        setCategories(data)
-        if (categoryParam) {
-          const matched = data.find(c => c.name.toLowerCase() === categoryParam.toLowerCase())
-          if (matched) {
-            setActiveCategory(matched.id)
-            return
+    const load = () =>
+      api.getCategories(businessId)
+        .then((data: MenuCategory[]) => {
+          setCategories(data)
+          if (categoryParam) {
+            const matched = data.find(c => c.name.toLowerCase() === categoryParam.toLowerCase())
+            if (matched) {
+              setActiveCategory(matched.id)
+              return
+            }
           }
-        }
-        if (data.length > 0) setActiveCategory(data[0].id)
-      })
-      .catch(() => toast.error('Failed to load menu'))
-      .finally(() => setLoading(false))
+          if (!activeCategory && data.length > 0) setActiveCategory(data[0].id)
+        })
+        .catch(() => toast.error('Failed to load menu'))
+        .finally(() => setLoading(false))
+
+    load()
+    const socket = getSocket(undefined, businessId)
+    joinBusinessRoom(businessId)
+    socket.on('menu:updated', load)
+    return () => { socket.off('menu:updated', load) }
   }, [businessId, categoryParam])
 
   const openModifierModal = (item: MenuItem) => {
@@ -186,9 +194,9 @@ export default function MenuPage() {
                 <Home size={18} />
               </button>
               <img
-                src="/images/flame-logo.jpg"
+                src="/images/flame-logo.png"
                 alt="Flame Kebab House"
-                className="w-10 h-10 rounded-full object-cover border-2 border-white/40 hidden sm:block"
+                className="w-10 h-10 rounded-full object-cover hidden sm:block"
               />
               <div>
                 <h1 className="font-black text-lg sm:text-xl leading-none">{businessName}</h1>
@@ -199,6 +207,12 @@ export default function MenuPage() {
             </div>
 
             <div className="flex items-center gap-2">
+              <button
+                onClick={() => navigate(`/offers${businessId ? `?businessId=${businessId}` : ''}`)}
+                className="hidden sm:flex px-3 py-2 rounded-xl bg-black/25 hover:bg-black/40 text-xs font-bold items-center gap-1"
+              >
+                <Tag size={14} /> Offers
+              </button>
               {!studentPass ? (
                 <button
                   onClick={() => navigate(`/student-pass${businessId ? `?businessId=${businessId}` : ''}`)}

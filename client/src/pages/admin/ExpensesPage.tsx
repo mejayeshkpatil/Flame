@@ -24,7 +24,7 @@ export default function ExpensesPage() {
   const loadExpenses = () => {
     api.get('/expenses')
       .then(res => setExpenses(res.data))
-      .catch(() => toast.error('فشل تحميل المصروفات'))
+      .catch(() => toast.error('Failed to load expenses'))
       .finally(() => setLoading(false))
   }
 
@@ -43,86 +43,86 @@ export default function ExpensesPage() {
     try {
       if (editingExpense) {
         await api.put(`/expenses/${editingExpense.id}`, data)
-        toast.success('تم تحديث المصروف')
+        toast.success('Expense updated')
       } else {
         await api.post('/expenses', data)
-        toast.success('تم إضافة المصروف')
+        toast.success('Expense added')
       }
       setShowModal(false)
       setEditingExpense(null)
       loadExpenses()
-    } catch { toast.error('فشل الحفظ') }
+    } catch { toast.error('Failed to save expense') }
   }
 
   const handleDelete = async (id: string) => {
     if (!confirm(t('confirm_delete'))) return
     try {
       await api.delete(`/expenses/${id}`)
-      toast.success('تم الحذف')
+      toast.success('Expense deleted')
       loadExpenses()
-    } catch { toast.error('فشل الحذف') }
+    } catch { toast.error('Delete failed') }
   }
 
   const total = expenses.reduce((sum, e) => sum + e.amount, 0)
 
-  if (loading) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" /></div>
+  if (loading) return <div className="flex justify-center py-20"><div className="w-8 h-8 border-2 border-orange-500 border-t-transparent rounded-full animate-spin" /></div>
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="space-y-6 text-white">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold">{t('nav.expenses')}</h1>
-          <p className="text-sm text-gray-500 mt-0.5">إدارة المصروفات</p>
+          <h1 className="text-2xl font-bold">{t('nav.expenses')}</h1>
+          <p className="text-sm text-zinc-400 mt-0.5">Track store purchases, supplies, and overheads</p>
         </div>
         <button onClick={() => { setEditingExpense(null); setShowModal(true) }} className="btn-primary flex items-center gap-2">
-          <Plus size={18} /> إضافة مصروف
+          <Plus size={18} /> Add Expense
         </button>
       </div>
 
-      <div className="card">
+      <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
         <div className="flex items-center gap-3 text-lg font-bold">
-          <TrendingDown className="text-red-500" size={24} />
-          <span>إجمالي المصروفات: <span className="text-red-500">{total.toFixed(2)} {t('currency')}</span></span>
+          <TrendingDown className="text-red-400" size={24} />
+          <span>Total Expenses: <span className="text-red-400">£{total.toFixed(2)}</span></span>
         </div>
       </div>
 
       <div className="grid gap-3">
         {expenses.map(expense => (
-          <div key={expense.id} className="card flex items-center justify-between">
+          <div key={expense.id} className="bg-zinc-900 border border-zinc-800 rounded-2xl p-4 flex items-center justify-between gap-3">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-red-100 rounded-xl flex items-center justify-center">
-                <Tag className="text-red-600" size={18} />
+              <div className="w-10 h-10 bg-red-500/15 rounded-xl flex items-center justify-center">
+                <Tag className="text-red-400" size={18} />
               </div>
               <div>
-                <h3 className="font-medium">{expense.description}</h3>
-                <p className="text-xs text-gray-500">{expense.category} • {new Date(expense.createdAt).toLocaleDateString('ar-DZ')}</p>
+                <h3 className="font-semibold text-white">{expense.description}</h3>
+                <p className="text-xs text-zinc-400">{expense.category} · {new Date(expense.createdAt).toLocaleDateString('en-GB')}</p>
               </div>
             </div>
             <div className="flex items-center gap-3">
-              <span className="font-bold text-red-600">{expense.amount.toFixed(2)} {t('currency')}</span>
-              <button onClick={() => { setEditingExpense(expense); setShowModal(true) }} className="p-2 hover:bg-gray-100 rounded-lg"><Edit2 size={16} /></button>
-              <button onClick={() => handleDelete(expense.id)} className="p-2 hover:bg-red-50 text-red-500 rounded-lg"><Trash2 size={16} /></button>
+              <span className="font-bold text-red-400">£{expense.amount.toFixed(2)}</span>
+              <button onClick={() => { setEditingExpense(expense); setShowModal(true) }} className="p-2 hover:bg-zinc-800 rounded-lg text-zinc-300"><Edit2 size={16} /></button>
+              <button onClick={() => handleDelete(expense.id)} className="p-2 hover:bg-red-500/20 text-red-400 rounded-lg"><Trash2 size={16} /></button>
             </div>
           </div>
         ))}
-        {!expenses.length && <p className="text-gray-400 text-center py-10">{t('no_data')}</p>}
+        {!expenses.length && <p className="text-zinc-500 text-center py-10">{t('no_data')}</p>}
       </div>
 
       {showModal && (
-        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
-          <div className="bg-white rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
-            <h2 className="font-bold mb-4">{editingExpense ? t('edit') : 'إضافة مصروف'}</h2>
+        <div className="fixed inset-0 bg-black/75 z-50 flex items-center justify-center p-4" onClick={() => setShowModal(false)}>
+          <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-6 w-full max-w-md" onClick={e => e.stopPropagation()}>
+            <h2 className="font-bold text-lg mb-4 text-white">{editingExpense ? t('edit') : 'Add Expense'}</h2>
             <form onSubmit={handleSave} className="space-y-4">
-              <input name="description" defaultValue={editingExpense?.description} placeholder="الوصف" className="input-field" required />
-              <input name="amount" type="number" step="0.01" defaultValue={editingExpense?.amount} placeholder="المبلغ" className="input-field" required />
-              <select name="category" defaultValue={editingExpense?.category || 'إمدادات'} className="input-field">
-                <option value="إمدادات">إمدادات</option>
-                <option value="صيانة">صيانة</option>
-                <option value="رواتب">رواتب</option>
-                <option value="فواتير">فواتير</option>
-                <option value="أخرى">أخرى</option>
+              <input name="description" defaultValue={editingExpense?.description} placeholder="Description" className="input-field" required />
+              <input name="amount" type="number" step="0.01" defaultValue={editingExpense?.amount} placeholder="Amount (£)" className="input-field" required />
+              <select name="category" defaultValue={editingExpense?.category || 'Supplies'} className="input-field">
+                <option value="Supplies">Supplies & Stock</option>
+                <option value="Maintenance">Maintenance</option>
+                <option value="Payroll">Payroll</option>
+                <option value="Utilities">Utilities</option>
+                <option value="Other">Other</option>
               </select>
-              <textarea name="notes" defaultValue={editingExpense?.notes || ''} placeholder="ملاحظات" className="input-field" rows={2} />
+              <textarea name="notes" defaultValue={editingExpense?.notes || ''} placeholder="Notes" className="input-field" rows={2} />
               <div className="flex gap-2 justify-end">
                 <button type="button" onClick={() => setShowModal(false)} className="btn-secondary">{t('cancel')}</button>
                 <button type="submit" className="btn-primary">{t('save')}</button>

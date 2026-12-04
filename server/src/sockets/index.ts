@@ -20,7 +20,6 @@ export function setupSocketHandlers(io: SocketIOServer, prisma: PrismaClient) {
   io.use((socket: AuthenticatedSocket, next) => {
     const token = socket.handshake.auth?.token || socket.handshake.query?.token
     if (!token) {
-      // Allow unauthenticated connections (for public viewing)
       return next()
     }
 
@@ -43,13 +42,20 @@ export function setupSocketHandlers(io: SocketIOServer, prisma: PrismaClient) {
       socket.join(`business:${socket.businessId}`)
     }
 
-    // Allow joining specific rooms
+    // Allow joining specific rooms (idempotent)
     socket.on('join:business', (businessId: string) => {
-      socket.join(`business:${businessId}`)
+      if (businessId) {
+        socket.businessId = socket.businessId || businessId
+        socket.join(`business:${businessId}`)
+      }
     })
 
     socket.on('join:table', (tableId: string) => {
-      socket.join(`table:${tableId}`)
+      if (tableId) socket.join(`table:${tableId}`)
+    })
+
+    socket.on('join:order', (orderKey: string) => {
+      if (orderKey) socket.join(`order:${orderKey}`)
     })
 
     // Kitchen: mark item as done

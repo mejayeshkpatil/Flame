@@ -25,13 +25,13 @@ function PaymentForm({ orderId, amount, onSuccess }: { orderId: string; amount: 
       })
 
       if (error) {
-        toast.error(error.message || 'فشل الدفع')
+        toast.error(error.message || 'Payment failed')
       } else if (paymentIntent?.status === 'succeeded') {
-        toast.success('تم الدفع بنجاح!')
+        toast.success('Payment successful!')
         onSuccess()
       }
     } catch {
-      toast.error('فشل الدفع')
+      toast.error('Payment failed')
     } finally {
       setLoading(false)
     }
@@ -48,7 +48,7 @@ function PaymentForm({ orderId, amount, onSuccess }: { orderId: string; amount: 
           className="btn-primary flex items-center gap-2"
         >
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <CreditCard className="w-4 h-4" />}
-          {loading ? 'جاري الدفع...' : 'دفع'}
+          {loading ? 'Processing Payment...' : 'Pay Now'}
         </button>
       </div>
     </form>
@@ -85,15 +85,15 @@ export default function StripePayment({ orderId, amount, onSuccess }: { orderId:
     return (
       <div className="flex items-center justify-center gap-2 py-4 text-gray-500">
         <Loader2 className="w-4 h-4 animate-spin" />
-        جاري تهيئة الدفع...
+        Initializing payment...
       </div>
     )
   }
 
   if (!stripePromise || !clientSecret) {
     return (
-      <div className="text-sm text-gray-500 py-2">
-        الدفع الإلكتروني غير متاح - استخدم الدفع النقدي أو البطاقة
+      <div className="text-sm text-zinc-400 py-2">
+        Online Stripe checkout unavailable — please use Cash or Card terminal at counter.
       </div>
     )
   }

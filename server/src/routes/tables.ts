@@ -91,6 +91,8 @@ router.put('/layout', authenticate, requireRole('ADMIN', 'MANAGER', 'CASHIER'), 
     const updated = await prisma.table.findMany({
       where: { businessId: req.user!.businessId, isActive: true },
     })
+    const io = req.app.get('io')
+    io?.to(`business:${req.user!.businessId}`).emit('table:updated', { tables: updated })
     res.json(updated)
   } catch (error) {
     console.error('Update layout error:', error)
@@ -131,7 +133,7 @@ router.post('/', authenticate, requireRole('ADMIN', 'MANAGER'), async (req: Auth
       where: { id: table.id },
       data: { qrCode },
     })
-
+    req.app.get('io')?.to(`business:${req.user!.businessId}`).emit('table:updated', updated)
     res.status(201).json(updated)
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' })
@@ -184,6 +186,7 @@ router.patch('/:id/status', authenticate, async (req: AuthRequest, res: Response
       where: { id: req.params.id },
       data: { status },
     })
+    req.app.get('io')?.to(`business:${req.user!.businessId}`).emit('table:updated', table)
     res.json(table)
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' })

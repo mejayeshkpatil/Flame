@@ -97,7 +97,7 @@ router.post('/points/add', authenticate, async (req: AuthRequest, res: Response)
         points,
         referenceType: orderId ? 'ORDER' : 'MANUAL',
         referenceId: orderId || null,
-        description: description || 'نقاط مكتسبة',
+        description: description || 'Points earned',
       },
     })
 
@@ -132,7 +132,7 @@ router.post('/points/redeem', authenticate, async (req: AuthRequest, res: Respon
         type: 'REDEEM',
         points: -points,
         referenceType: 'MANUAL',
-        description: description || 'نقاط مستخدمة',
+        description: description || 'Points redeemed',
       },
     })
 

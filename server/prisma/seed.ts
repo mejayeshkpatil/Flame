@@ -28,22 +28,72 @@ async function addSizeModifiers(
   })
 }
 
-async function addSauceModifier(menuItemId: string) {
+async function addAddonModifier(
+  menuItemId: string,
+  modName: string,
+  options: Array<{ name: string; price: number }>,
+  max = 5
+) {
   await prisma.menuModifier.create({
     data: {
       menuItemId,
-      name: 'Salad & Sauce',
+      name: modName,
       type: 'MULTIPLE',
       required: false,
       min: 0,
-      max: 3,
+      max,
       options: {
-        create: [
-          { name: 'Garlic Mayo', price: 0, sortOrder: 1 },
-          { name: 'House Chilli Sauce', price: 0, sortOrder: 2 },
-          { name: 'Mint Yogurt', price: 0, sortOrder: 3 },
-          { name: 'Fresh Mixed Salad', price: 0, sortOrder: 4 },
-        ],
+        create: options.map((opt, idx) => ({
+          name: opt.name,
+          price: opt.price,
+          sortOrder: idx + 1,
+        })),
+      },
+    },
+  })
+}
+
+async function addSauceModifier(menuItemId: string) {
+  await addAddonModifier(
+    menuItemId,
+    'Salad & Sauce',
+    [
+      { name: 'Garlic Mayo', price: 0 },
+      { name: 'House Chilli Sauce', price: 0 },
+      { name: 'Mint Yogurt', price: 0 },
+      { name: 'Fresh Mixed Salad', price: 0 },
+      { name: 'Extra Sauce Tub', price: 0.7 },
+    ],
+    4
+  )
+}
+
+async function ensureModifierGroup(
+  menuItemId: string,
+  modName: string,
+  options: Array<{ name: string; price: number }>,
+  type: 'SINGLE' | 'MULTIPLE' = 'MULTIPLE',
+  required = false,
+  max = 6
+) {
+  const existing = await prisma.menuModifier.findFirst({
+    where: { menuItemId, name: modName },
+  })
+  if (existing) return
+  await prisma.menuModifier.create({
+    data: {
+      menuItemId,
+      name: modName,
+      type,
+      required,
+      min: required ? 1 : 0,
+      max: type === 'SINGLE' ? 1 : max,
+      options: {
+        create: options.map((opt, idx) => ({
+          name: opt.name,
+          price: opt.price,
+          sortOrder: idx + 1,
+        })),
       },
     },
   })
@@ -54,8 +104,8 @@ async function main() {
     where: { id: '00000000-0000-0000-0000-000000000001' },
     update: {
       name: 'Flame Kebab House',
-      nameAr: 'فليم كباب هاوس',
-      logo: '/images/flame-logo.jpg',
+      nameAr: 'Flame Kebab House',
+      logo: '/images/flame-logo.png',
       taxRate: 0,
       serviceChargeRate: 0,
       currency: 'GBP',
@@ -65,8 +115,8 @@ async function main() {
     create: {
       id: '00000000-0000-0000-0000-000000000001',
       name: 'Flame Kebab House',
-      nameAr: 'فليم كباب هاوس',
-      logo: '/images/flame-logo.jpg',
+      nameAr: 'Flame Kebab House',
+      logo: '/images/flame-logo.png',
       taxRate: 0,
       serviceChargeRate: 0,
       currency: 'GBP',
@@ -440,6 +490,172 @@ async function main() {
       expiresAt: nextYear,
     },
   })
+
+  // Idempotently ensure ALL existing & new menu items have Addons, Stuffings & Extra Pricing
+  const allCats = await prisma.menuCategory.findMany({
+    where: { businessId: business.id },
+    include: { items: true },
+  })
+  for (const cat of allCats) {
+    for (const item of cat.items) {
+      if (cat.name === 'Pizza') {
+        await ensureModifierGroup(item.id, 'Stuffed Crust Upgrade', [
+          { name: 'Classic Stone-Baked', price: 0 },
+          { name: 'Mozzarella Stuffed Crust', price: 2.5 },
+          { name: 'Garlic Butter Stuffed Crust', price: 1.8 },
+          { name: 'Doner-Stuffed Crust', price: 3.5 },
+        ], 'SINGLE', false, 1)
+        await ensureModifierGroup(item.id, 'Extra Toppings & Dips', [
+          { name: 'Extra Mozzarella Cheese', price: 1.5 },
+          { name: 'Extra Lamb Doner', price: 2.5 },
+          { name: 'Extra Pepperoni', price: 2.0 },
+          { name: 'Tandoori Chicken', price: 2.2 },
+          { name: 'Jalapenos & Onions', price: 1.0 },
+          { name: 'Garlic Mushrooms', price: 1.2 },
+          { name: 'Garlic Mayo Dip Tub', price: 0.8 },
+        ], 'MULTIPLE', false, 7)
+      } else if (cat.name === 'Doner Kebabs') {
+        await ensureModifierGroup(item.id, 'Extra Meat, Cheese & Stuffing', [
+          { name: 'Extra Lamb Doner Portion', price: 3.0 },
+          { name: 'Extra Chicken Doner Portion', price: 3.0 },
+          { name: 'Melted Cheddar Cheese', price: 1.5 },
+          { name: 'Warm Naan Upgrade', price: 1.2 },
+          { name: 'Extra Pitta Bread', price: 0.8 },
+          { name: 'Grilled Halloumi Slices', price: 2.0 },
+          { name: 'Jalapenos', price: 0.8 },
+        ], 'MULTIPLE', false, 7)
+      } else if (cat.name === 'Flame Grills') {
+        await ensureModifierGroup(item.id, 'Grill Addons & Sides', [
+          { name: 'Add Lamb Doner Side', price: 3.0 },
+          { name: 'Grilled Halloumi Skewer', price: 2.5 },
+          { name: 'Cheesy Chips Upgrade', price: 1.8 },
+          { name: 'Garlic Butter Naan', price: 1.5 },
+          { name: 'Fried Onions & Mushrooms', price: 1.0 },
+        ], 'MULTIPLE', false, 5)
+      } else if (cat.name === 'Burgers') {
+        await ensureModifierGroup(item.id, 'Burger Stuffings & Addons', [
+          { name: 'Add Lamb Doner Topping', price: 2.0 },
+          { name: 'Extra Cheese Slice', price: 0.8 },
+          { name: 'Crispy Hash Brown', price: 1.0 },
+          { name: 'Smoky Turkey Rasher', price: 1.2 },
+          { name: 'Extra Beef / Chicken Patty', price: 2.5 },
+          { name: 'Mozzarella Stick Stuffing', price: 1.5 },
+          { name: 'Cheesy Chips Meal Upgrade', price: 1.5 },
+        ], 'MULTIPLE', false, 7)
+      } else if (cat.name === 'Wraps') {
+        await ensureModifierGroup(item.id, 'Wrap Stuffings & Addons', [
+          { name: 'Chips Inside Wrap', price: 1.0 },
+          { name: 'Melted Cheese Stuffing', price: 1.2 },
+          { name: 'Extra Doner / Chicken Meat', price: 2.5 },
+          { name: 'Grilled Halloumi Stuffing', price: 2.0 },
+          { name: 'Jalapenos & Onions', price: 0.7 },
+        ], 'MULTIPLE', false, 5)
+      } else if (cat.name === 'Loaded Boxes') {
+        await ensureModifierGroup(item.id, 'Box Upgrades & Extra Stuffings', [
+          { name: 'Extra Lamb Doner Pile', price: 3.0 },
+          { name: 'Warm Melted Cheese Pour', price: 1.5 },
+          { name: 'Add 2pc Mozzarella Sticks', price: 1.8 },
+          { name: 'Add 2pc Spicy Hot Wings', price: 2.0 },
+          { name: '2x Dips (Garlic & Chilli)', price: 1.2 },
+        ], 'MULTIPLE', false, 5)
+      } else if (cat.name === 'Fried Chicken') {
+        await ensureModifierGroup(item.id, 'Chicken Addons & Dips', [
+          { name: 'Cheesy Chips Upgrade', price: 1.5 },
+          { name: 'Add 2pc Spicy Hot Wings', price: 2.0 },
+          { name: 'Add 2pc Chicken Strips', price: 2.5 },
+          { name: 'Coleslaw Tub', price: 1.2 },
+          { name: 'Garlic / Chilli / BBQ Dip', price: 0.7 },
+        ], 'MULTIPLE', false, 5)
+      } else if (cat.name === 'Chips & Sides') {
+        await ensureModifierGroup(item.id, 'Loaded Toppings & Addons', [
+          { name: 'Top with Lamb Doner', price: 3.0 },
+          { name: 'Top with Chicken Doner', price: 3.0 },
+          { name: 'Extra Melted Cheddar', price: 1.5 },
+          { name: 'Chilli Cheese Sauce Pour', price: 1.2 },
+          { name: 'Jalapenos', price: 0.7 },
+          { name: 'Garlic & Chilli Dip Pots', price: 1.0 },
+        ], 'MULTIPLE', false, 6)
+      } else if (cat.name === 'Kids Loaded Boxes') {
+        await ensureModifierGroup(item.id, 'Kids Extras & Drink Choice', [
+          { name: 'Orange Juice / Fruit Shoot', price: 0 },
+          { name: 'Blackcurrant Juice / Drink', price: 0 },
+          { name: 'Melted Cheese on Chips', price: 1.0 },
+          { name: 'Tomato Ketchup / Mayo', price: 0 },
+        ], 'MULTIPLE', false, 3)
+      }
+    }
+  }
+
+  // Seed Backend-Managed Flame Offers & Promo Deals
+  const offerSeeds = [
+    {
+      title: '20% Off Late-Night Wind St Feast',
+      subtitle: 'Orders £20 or more',
+      description: 'Valid online, dine-in, and takeaway after dark. Applies across Loaded Boxes, Grills, Pizzas, and Doners.',
+      badge: '20% OFF',
+      promoCode: 'FLAME20',
+      discountType: 'PERCENT',
+      discountValue: 20,
+      minOrder: 20,
+      image: '/images/cat-loaded-box.jpg',
+      isActive: true,
+      isFeatured: true,
+      sortOrder: 1,
+    },
+    {
+      title: '£3.00 Off Loaded Box Combo',
+      subtitle: 'Minimum spend £22',
+      description: 'Grab any 2 Classy Loaded Boxes or Flame Grill Platters and knock £3.00 straight off your bill.',
+      badge: 'SAVE £3',
+      promoCode: 'BOXDEAL3',
+      discountType: 'FIXED',
+      discountValue: 3.0,
+      minOrder: 22,
+      image: '/images/cat-grills.jpg',
+      isActive: true,
+      isFeatured: true,
+      sortOrder: 2,
+    },
+    {
+      title: 'Stone-Baked Pizza Night £2.50 Off',
+      subtitle: 'Orders £12 or more',
+      description: 'Upgrade to Stuffed Crust or 14" Family Stone-Baked Pizza and save £2.50 tonight.',
+      badge: 'PIZZA DEAL',
+      promoCode: 'PIZZA250',
+      discountType: 'FIXED',
+      discountValue: 2.5,
+      minOrder: 12,
+      image: '/images/cat-pizza.jpg',
+      isActive: true,
+      isFeatured: true,
+      sortOrder: 3,
+    },
+    {
+      title: 'Flame Smash & Doner 10% Instant',
+      subtitle: 'No minimum spend',
+      description: 'Instant 10% welcome discount on your first Flame Kebab House digital order or table QR bill.',
+      badge: 'WELCOME 10%',
+      promoCode: 'WELCOME10',
+      discountType: 'PERCENT',
+      discountValue: 10,
+      minOrder: 0,
+      image: '/images/cat-burgers.jpg',
+      isActive: true,
+      isFeatured: true,
+      sortOrder: 4,
+    },
+  ]
+
+  for (const off of offerSeeds) {
+    await prisma.offer.upsert({
+      where: { promoCode: off.promoCode },
+      update: {},
+      create: {
+        businessId: business.id,
+        ...off,
+      },
+    })
+  }
 
   console.log('✅ Flame Kebab House (11 Wind Street, Swansea) seed data ready!')
 }

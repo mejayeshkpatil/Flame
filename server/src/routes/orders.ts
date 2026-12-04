@@ -8,6 +8,31 @@ import { extractStudentQrToken } from './students'
 
 const router = Router()
 
+const ORDER_INCLUDE = {
+  items: {
+    include: {
+      menuItem: {
+        include: {
+          modifiers: { include: { options: true } },
+        },
+      },
+    },
+  },
+  table: true,
+  cashier: { select: { id: true, name: true } },
+  studentMember: true,
+}
+
+async function emitTableUpdate(prisma: PrismaClient, io: SocketIOServer | undefined, businessId: string, tableId: string) {
+  if (!io || !tableId) return
+  try {
+    const table = await prisma.table.findUnique({ where: { id: tableId } })
+    if (table) {
+      io.to(`business:${businessId}`).emit('table:updated', table)
+    }
+  } catch { /* ignore */ }
+}
+
 function generateOrderNumber(): number {
   return parseInt(Date.now().toString().slice(-6)) + Math.floor(Math.random() * 100)
 }
@@ -85,6 +110,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       notes,
       studentQrToken,
       studentMemberId,
+      promoCode,
       paymentStatus: requestedPaymentStatus,
       paymentMethod: requestedPaymentMethod,
       amountTendered: requestedAmountTendered,
@@ -108,8 +134,9 @@ router.post('/', async (req: AuthRequest, res: Response) => {
 
     const settings = await prisma.business.findUnique({ where: { id: businessId } })
 
-    // Verify Student Membership QR discount if provided
+    // Verify Student Membership QR discount, Offer Promo Code, or manual discount
     let appliedStudent: any = null
+    let discount = 0
     let discountPercent = 0
     let discountReason: string | null = null
 
@@ -133,12 +160,35 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       appliedStudent = student
       discountPercent = student.discountPercent
       discountReason = 'STUDENT_QR'
+      discount = Number(((subtotal * discountPercent) / 100).toFixed(2))
+    } else if (promoCode && String(promoCode).trim()) {
+      const cleanPromo = String(promoCode).trim().toUpperCase()
+      const offer = await prisma.offer.findFirst({
+        where: { businessId, promoCode: cleanPromo, isActive: true },
+      })
+      if (!offer || (offer.validUntil && offer.validUntil < new Date())) {
+        return res.status(404).json({ error: 'Invalid or expired offer promo code' })
+      }
+      if (offer.minOrder > 0 && subtotal < offer.minOrder) {
+        return res.status(400).json({ error: `Minimum spend £${offer.minOrder.toFixed(2)} required for ${cleanPromo}` })
+      }
+      discount =
+        offer.discountType === 'FIXED'
+          ? Number(Math.min(subtotal, offer.discountValue).toFixed(2))
+          : Number(((subtotal * offer.discountValue) / 100).toFixed(2))
+      discountPercent =
+        offer.discountType === 'PERCENT'
+          ? offer.discountValue
+          : subtotal > 0
+            ? Number(((discount / subtotal) * 100).toFixed(1))
+            : 0
+      discountReason = `OFFER:${cleanPromo}`
     } else if (req.user && manualDiscountPercent && Number(manualDiscountPercent) > 0) {
       discountPercent = Math.min(100, Math.max(0, Number(manualDiscountPercent)))
       discountReason = 'MANUAL'
+      discount = Number(((subtotal * discountPercent) / 100).toFixed(2))
     }
 
-    const discount = Number(((subtotal * discountPercent) / 100).toFixed(2))
     const discountedSubtotal = Math.max(0, subtotal - discount)
     const orderType = type || 'DINE_IN'
     const tax = Number((discountedSubtotal * (settings ? settings.taxRate / 100 : 0.15)).toFixed(2))
@@ -192,11 +242,7 @@ router.post('/', async (req: AuthRequest, res: Response) => {
         cashierId: req.user?.userId || null,
         items: { create: orderItemsData },
       },
-      include: {
-        items: { include: { menuItem: true } },
-        table: true,
-        studentMember: true,
-      },
+      include: ORDER_INCLUDE,
     })
 
     if (appliedStudent) {
@@ -209,8 +255,11 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       })
     }
 
-    // Emit socket event for kitchen display
+    // Emit socket event for kitchen display, POS, and live floor plan
     io.to(`business:${businessId}`).emit('order:new', order)
+    if (tableId) {
+      await emitTableUpdate(prisma, io, businessId, tableId)
+    }
 
     res.status(201).json(order)
   } catch (error) {
@@ -246,12 +295,7 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
       where,
       orderBy: { createdAt: 'desc' },
       take: limit ? parseInt(limit as string) : 100,
-      include: {
-        items: { include: { menuItem: true } },
-        table: true,
-        cashier: { select: { id: true, name: true } },
-        studentMember: true,
-      },
+      include: ORDER_INCLUDE,
     })
     res.json(orders)
   } catch (error) {
@@ -299,10 +343,7 @@ router.patch('/:id/status', authenticate, async (req: AuthRequest, res: Response
     const order = await prisma.order.update({
       where: { id: req.params.id },
       data: { status },
-      include: {
-        items: { include: { menuItem: true } },
-        table: true,
-      },
+      include: ORDER_INCLUDE,
     })
 
     // If order is delivered, free the table
@@ -317,9 +358,11 @@ router.patch('/:id/status', authenticate, async (req: AuthRequest, res: Response
           data: { status: 'AVAILABLE' },
         })
       }
+      await emitTableUpdate(prisma, io, order.businessId, order.tableId)
     }
 
     io.to(`business:${order.businessId}`).emit('order:statusUpdate', order)
+    io.to(`order:${order.orderNumber}`).emit('order:statusUpdate', order)
     res.json(order)
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' })
@@ -347,14 +390,16 @@ router.patch('/:orderId/items/:itemId/status', authenticate, async (req: AuthReq
 
     const order = await prisma.order.findUnique({
       where: { id: req.params.orderId },
-      include: {
-        items: { include: { menuItem: true } },
-        table: true,
-      },
+      include: ORDER_INCLUDE,
     })
 
     if (order) {
       io.to(`business:${order.businessId}`).emit('order:itemStatusUpdate', {
+        orderId: order.id,
+        item,
+        order,
+      })
+      io.to(`order:${order.orderNumber}`).emit('order:itemStatusUpdate', {
         orderId: order.id,
         item,
         order,
@@ -384,10 +429,7 @@ router.patch('/:id/payment', authenticate, requireRole('ADMIN', 'MANAGER', 'CASH
     const order = await prisma.order.update({
       where: { id: req.params.id },
       data: { paymentStatus, paymentMethod },
-      include: {
-        items: { include: { menuItem: true } },
-        table: true,
-      },
+      include: ORDER_INCLUDE,
     })
 
     // Free table when paid
@@ -401,9 +443,11 @@ router.patch('/:id/payment', authenticate, requireRole('ADMIN', 'MANAGER', 'CASH
           data: { status: 'AVAILABLE' },
         })
       }
+      await emitTableUpdate(prisma, io, order.businessId, order.tableId)
     }
 
     io.to(`business:${order.businessId}`).emit('order:paymentUpdate', order)
+    io.to(`order:${order.orderNumber}`).emit('order:paymentUpdate', order)
     res.json(order)
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' })
@@ -432,9 +476,11 @@ router.patch('/:id/cancel', authenticate, async (req: AuthRequest, res: Response
         where: { id: order.tableId },
         data: { status: 'AVAILABLE' },
       })
+      await emitTableUpdate(prisma, io, order.businessId, order.tableId)
     }
 
     io.to(`business:${order.businessId}`).emit('order:cancelled', order)
+    io.to(`order:${order.orderNumber}`).emit('order:cancelled', order)
     res.json(order)
   } catch (error) {
     res.status(500).json({ error: 'Internal server error' })
@@ -458,11 +504,8 @@ router.get('/track/:orderNumber', async (req: AuthRequest, res: Response) => {
     if (!orderNumber) return res.status(400).json({ error: 'Invalid order number' })
 
     const order = await prisma.order.findFirst({
-      where: { orderNumber, businessId },
-      include: {
-        items: { include: { menuItem: true } },
-        table: true,
-      },
+      where: businessId ? { orderNumber, businessId } : { orderNumber },
+      include: ORDER_INCLUDE,
     })
 
     if (!order) return res.status(404).json({ error: 'Order not found' })
@@ -491,7 +534,7 @@ router.post('/call-waiter', async (req: AuthRequest, res: Response) => {
     const callData = {
       tableId,
       tableNumber: table?.number || 'Unknown',
-      message: message || 'طلب نادل',
+      message: message || 'Waiter assistance requested',
       timestamp: new Date().toISOString(),
     }
 
@@ -525,10 +568,7 @@ router.get('/active', async (req: AuthRequest, res: Response) => {
         businessId: businessId as string,
         status: { notIn: ['DELIVERED', 'CANCELLED'] },
       },
-      include: {
-        items: { include: { menuItem: true } },
-        table: true,
-      },
+      include: ORDER_INCLUDE,
       orderBy: { createdAt: 'desc' },
     })
 
@@ -594,11 +634,7 @@ router.post('/:id/items', async (req: AuthRequest, res: Response) => {
         items: { create: newItemsData },
         status: 'PENDING',
       },
-      include: {
-        items: { include: { menuItem: true } },
-        table: true,
-        studentMember: true,
-      },
+      include: ORDER_INCLUDE,
     })
 
     if (existingOrder.studentMemberId && additionalDiscount > 0) {
@@ -614,10 +650,12 @@ router.post('/:id/items', async (req: AuthRequest, res: Response) => {
         where: { id: existingOrder.tableId },
         data: { status: 'OCCUPIED' },
       })
+      await emitTableUpdate(prisma, io, existingOrder.businessId, existingOrder.tableId)
     }
 
     // Emit as a new order update to kitchen
     io.to(`business:${existingOrder.businessId}`).emit('order:statusUpdate', updatedOrder)
+    io.to(`order:${updatedOrder.orderNumber}`).emit('order:statusUpdate', updatedOrder)
     io.to(`business:${existingOrder.businessId}`).emit('kitchen:itemsAdded', {
       orderId,
       items: newItemsData,

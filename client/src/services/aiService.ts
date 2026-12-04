@@ -19,7 +19,7 @@ export async function scanReceipt(imageBase64: string): Promise<ReceiptData> {
 {
   "description": "what was purchased",
   "amount": total amount as number,
-  "category": one of: إمدادات, صيانة, رواتب, فواتير, أخرى,
+  "category": one of: Supplies, Maintenance, Payroll, Utilities, Other,
   "date": date in ISO format (YYYY-MM-DD) or today's date if not visible,
   "items": array of items if visible,
   "vendor": store name if visible

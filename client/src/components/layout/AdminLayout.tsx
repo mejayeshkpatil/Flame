@@ -3,7 +3,7 @@ import { useAuthStore } from '../../store/authStore'
 import {
   LayoutDashboard, Menu, ShoppingBag, Table2, Users, Wifi,
   BarChart3, CalendarDays, Settings, LogOut, ChefHat, Bell,
-  CreditCard, Clock, TrendingDown, UserCog, X, Flame, GraduationCap,
+  CreditCard, Clock, TrendingDown, UserCog, X, GraduationCap, Tag,
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { getSocket } from '../../services/socket'
@@ -16,6 +16,7 @@ const navItems: { to: string; icon: any; label: string; end?: boolean; roles?: s
   { to: '/admin/pos', icon: CreditCard, label: 'nav.pos' },
   { to: '/admin/orders', icon: ShoppingBag, label: 'nav.orders' },
   { to: '/admin/menu', icon: Menu, label: 'nav.menu', roles: ['ADMIN', 'MANAGER'] },
+  { to: '/admin/offers', icon: Tag, label: 'Offers & Deals', roles: ['ADMIN', 'MANAGER'] },
   { to: '/admin/tables', icon: Table2, label: 'nav.tables' },
   { to: '/admin/students', icon: GraduationCap, label: 'nav.students' },
   { to: '/admin/reservations', icon: CalendarDays, label: 'nav.reservations' },
@@ -29,15 +30,16 @@ const navItems: { to: string; icon: any; label: string; end?: boolean; roles?: s
 ]
 
 export default function AdminLayout() {
-  const { t, i18n } = useTranslation()
-  const isRtl = i18n.language === 'ar'
+  const { t } = useTranslation()
+  const isRtl = false
   const { user, business, logout } = useAuthStore()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
   const [notifications, setNotifications] = useState<any[]>([])
 
   useEffect(() => {
-    const socket = getSocket()
+    const socket = getSocket(undefined, business?.id)
+    if (business?.id) socket.emit('join:business', business.id)
 
     const handleWaiterCall = (data: any) => {
       toast.custom(() => (
@@ -93,10 +95,8 @@ export default function AdminLayout() {
             </svg>
           </button>
           <div className="flex items-center gap-2">
-            <div className="w-7 h-7 rounded-lg bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white font-bold text-xs">
-              <Flame size={15} />
-            </div>
-            <span className="font-bold text-sm text-surface-50">{business?.name || 'Flame'}</span>
+            <img src="/images/flame-logo.png" alt="Flame" className="w-8 h-8 rounded-full" />
+            <span className="font-black text-sm text-surface-50">{business?.name || 'Flame Kebab House'}</span>
           </div>
           <button
             onClick={() => setNotifications([])}
@@ -126,12 +126,10 @@ export default function AdminLayout() {
           <div className="p-4 border-b border-surface-700/50">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-orange-500 to-red-600 flex items-center justify-center text-white font-bold shadow-lg">
-                  <Flame size={20} />
-                </div>
+                <img src="/images/flame-logo.png" alt="Flame" className="w-10 h-10 rounded-full shrink-0 shadow-lg" />
                 <div className="flex-1 min-w-0">
-                  <h2 className="font-bold text-sm text-surface-50 truncate">{business?.name || 'Flame'}</h2>
-                  <p className="text-xs text-surface-400 truncate">{user?.name}</p>
+                  <h2 className="font-black text-sm text-surface-50 truncate">{business?.name || 'Flame Kebab House'}</h2>
+                  <p className="text-xs text-orange-400 truncate">{user?.name}</p>
                 </div>
               </div>
               <button onClick={() => setMobileOpen(false)} className="p-1.5 hover:bg-surface-700 rounded-lg text-surface-400 lg:hidden">
