@@ -8,7 +8,7 @@ import { useCart } from '../store/CartContext'
 import { StudentMember } from '../types'
 import {
   Flame, GraduationCap, QrCode, ArrowLeft, Sparkles, CheckCircle2,
-  Copy, ShoppingBag, Search, School, Phone, User, Mail,
+  Copy, ShoppingBag, ShoppingCart, Search, School, Phone, User, Mail,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -17,7 +17,7 @@ export default function StudentPassPage() {
   const [searchParams] = useSearchParams()
   const businessIdParam = searchParams.get('businessId') || ''
   const codeParam = searchParams.get('code') || ''
-  const { setStudentPass, setBusinessId } = useCart()
+  const { setStudentPass, setBusinessId, itemCount } = useCart()
 
   const [config, setConfig] = useState<{
     businessId: string
@@ -108,7 +108,17 @@ export default function StudentPassPage() {
           <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-8 h-8 object-contain" />
           <span className="font-black tracking-tight">Flame Student Club</span>
         </div>
-        <SoundToggleButton compact />
+        <div className="flex items-center gap-2">
+          <button
+            onClick={() => navigate('/cart' + window.location.search)}
+            className="px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-800 hover:border-orange-500/40 text-xs font-bold flex items-center gap-1.5 transition-colors"
+            title="View Basket & Checkout"
+          >
+            <ShoppingCart size={15} className="text-orange-400" />
+            <span>Basket{itemCount > 0 ? ` (${itemCount})` : ''}</span>
+          </button>
+          <SoundToggleButton compact />
+        </div>
       </div>
 
       <div className="max-w-lg mx-auto px-5 space-y-6">

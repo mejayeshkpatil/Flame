@@ -8,7 +8,7 @@ import SoundToggleButton from '../components/ui/SoundToggleButton'
 import { Business, MenuCategory, MenuItem, Offer } from '../types'
 import { useCart } from '../store/CartContext'
 import {
-  Flame, ShoppingBag, Bell, Clock, MapPin, Star,
+  Flame, ShoppingBag, ShoppingCart, Bell, Clock, MapPin, Star,
   GraduationCap, Phone, ArrowRight, Sparkles, UtensilsCrossed,
   Tag, Copy, Search, Plus, Minus, Trash2, X, ShieldCheck, ChevronDown,
   Store, Package, Truck, Receipt, QrCode, ExternalLink, Timer,
@@ -368,11 +368,34 @@ export default function ConsumerHomePage() {
               <Tag size={14} /> Deals
             </button>
             <button
-              onClick={() => setCartDrawerOpen(true)}
-              className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 text-white text-xs sm:text-sm font-black shadow-lg shadow-orange-600/25 transition-all active:scale-95 flex items-center gap-1.5"
+              onClick={() => navigate('/cart' + window.location.search)}
+              className={`px-3 py-2 rounded-xl border text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all active:scale-95 ${
+                itemCount > 0
+                  ? 'bg-zinc-900 border-orange-500/60 text-white hover:bg-zinc-800 shadow-md shadow-orange-500/15'
+                  : 'bg-zinc-900 border-zinc-800 text-zinc-200 hover:bg-zinc-800'
+              }`}
+              title="Go to Basket / Cart Page"
+            >
+              <ShoppingCart size={16} className="text-orange-400" />
+              <span>Basket</span>
+              {itemCount > 0 && (
+                <span className="px-1.5 py-0.5 rounded-full bg-orange-500 text-white text-[10px] font-black leading-none">
+                  {itemCount}
+                </span>
+              )}
+            </button>
+            <button
+              onClick={() => {
+                if (itemCount > 0) {
+                  setCartDrawerOpen(true)
+                } else {
+                  document.getElementById('menu-explorer')?.scrollIntoView({ behavior: 'smooth' })
+                }
+              }}
+              className="px-3.5 sm:px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 text-white text-xs sm:text-sm font-black shadow-lg shadow-orange-600/25 transition-all active:scale-95 flex items-center gap-1.5"
             >
               <ShoppingBag size={16} />
-              <span>{itemCount > 0 ? `Basket (${itemCount}) Â· Â£${drawerTotal.toFixed(2)}` : 'Order Now'}</span>
+              <span>{itemCount > 0 ? `Checkout · £${drawerTotal.toFixed(2)}` : 'Order Now'}</span>
             </button>
           </div>
         </div>
@@ -851,7 +874,7 @@ export default function ConsumerHomePage() {
       </section>
 
       {/* Footer */}
-      <footer className="border-t border-zinc-800 bg-zinc-950 py-10 px-4 sm:px-6 text-xs text-zinc-400">
+      <footer className={`border-t border-zinc-800 bg-zinc-950 py-10 px-4 sm:px-6 text-xs text-zinc-400 ${itemCount > 0 ? 'pb-28' : ''}`}>
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <img src="/images/flame-logo.png" alt="Flame Kebab House" className="h-12 w-12 object-contain" />
@@ -864,10 +887,46 @@ export default function ConsumerHomePage() {
             <button onClick={() => navigate('/menu')} className="hover:text-white">Menu</button>
             <button onClick={() => navigate('/offers')} className="hover:text-white">Offers</button>
             <button onClick={() => navigate('/student-pass')} className="hover:text-white">Student Pass</button>
-            <button onClick={() => navigate('/cart')} className="hover:text-white">Basket</button>
+            <button onClick={() => navigate('/cart')} className="hover:text-white text-orange-400">Basket &amp; Checkout</button>
           </div>
         </div>
       </footer>
+
+      {/* Sticky Bottom Basket & Checkout Bar */}
+      {itemCount > 0 && !customizingItem && !cartDrawerOpen && (
+        <div className="fixed bottom-0 inset-x-0 z-40 p-3 sm:p-4 bg-gradient-to-t from-zinc-950 via-zinc-950/95 to-transparent pointer-events-none">
+          <div className="max-w-3xl mx-auto pointer-events-auto rounded-2xl bg-zinc-900/95 backdrop-blur-xl border border-orange-500/50 shadow-2xl shadow-orange-600/25 p-3 sm:p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-orange-500 flex items-center justify-center text-white shadow-lg">
+                <ShoppingCart size={20} />
+              </div>
+              <div>
+                <p className="text-xs sm:text-sm font-black text-white">
+                  {itemCount} {itemCount === 1 ? 'Item' : 'Items'} in Basket
+                </p>
+                <p className="text-xs sm:text-sm font-black text-amber-400">
+                  Total: £{drawerTotal.toFixed(2)}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2 flex-1 sm:flex-initial justify-end">
+              <button
+                onClick={() => navigate('/cart' + window.location.search)}
+                className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 transition-all"
+              >
+                <ShoppingBag size={15} />
+                View Cart Page
+              </button>
+              <button
+                onClick={() => setCartDrawerOpen(true)}
+                className="px-4 sm:px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 via-orange-600 to-amber-500 hover:brightness-110 text-white text-xs sm:text-sm font-black flex items-center gap-1.5 shadow-lg shadow-orange-600/30 transition-all active:scale-95"
+              >
+                Checkout <ArrowRight size={15} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Same-Page Addons, Stuffings & Customizer Modal */}
       {customizingItem && (
@@ -1054,16 +1113,16 @@ export default function ConsumerHomePage() {
                   <div className="grid grid-cols-2 gap-2">
                     <button
                       onClick={() => { setCartDrawerOpen(false); navigate('/cart' + window.location.search) }}
-                      className="py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold"
+                      className="py-3 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold flex items-center justify-center gap-1.5"
                     >
-                      Full Cart Page
+                      <ShoppingCart size={14} /> Go to Cart Page
                     </button>
                     <button
                       onClick={handleExpressCheckout}
                       disabled={placingOrder}
                       className="py-3 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 text-white text-xs font-black flex items-center justify-center gap-1"
                     >
-                      <Receipt size={14} /> {placingOrder ? 'Sending...' : 'Order Now'}
+                      <Receipt size={14} /> {placingOrder ? 'Sending...' : 'Place Order'}
                     </button>
                   </div>
                 </div>

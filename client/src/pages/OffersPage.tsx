@@ -4,12 +4,14 @@ import { api } from '../services/api'
 import { getSocket, joinBusinessRoom } from '../services/socket'
 import { soundEngine } from '../services/soundEngine'
 import SoundToggleButton from '../components/ui/SoundToggleButton'
+import { useCart } from '../store/CartContext'
 import { Offer } from '../types'
-import { Flame, Tag, Copy, ArrowRight, Sparkles, GraduationCap, ShoppingBag, Home } from 'lucide-react'
+import { Flame, Tag, Copy, ArrowRight, Sparkles, GraduationCap, ShoppingBag, ShoppingCart, Home } from 'lucide-react'
 import toast from 'react-hot-toast'
 
 export default function OffersPage() {
   const navigate = useNavigate()
+  const { itemCount, subtotal } = useCart()
   const [offers, setOffers] = useState<Offer[]>([])
   const [businessId, setBusinessId] = useState('')
   const [loading, setLoading] = useState(true)
@@ -72,8 +74,16 @@ export default function OffersPage() {
             <button onClick={() => navigate('/')} className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs font-semibold flex items-center gap-1.5 border border-zinc-800">
               <Home size={14} /> Home
             </button>
+            <button
+              onClick={() => navigate('/cart' + window.location.search)}
+              className="px-3.5 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-orange-500/45 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5"
+            >
+              <ShoppingCart size={15} className="text-orange-400" />
+              <span>Basket{itemCount > 0 ? ` (${itemCount})` : ''}</span>
+              {itemCount > 0 && <span className="text-amber-300">· £{subtotal.toFixed(2)}</span>}
+            </button>
             <button onClick={() => navigate('/menu')} className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 text-white text-xs sm:text-sm font-bold flex items-center gap-1.5">
-              <ShoppingBag size={15} /> Order Now
+              <ShoppingBag size={15} /> Menu
             </button>
           </div>
         </div>
@@ -93,7 +103,7 @@ export default function OffersPage() {
             </span>
           </h1>
           <p className="text-zinc-300 max-w-2xl mx-auto text-sm sm:text-base">
-            Updated live by the Wind Street kitchen & management team. Tap any deal to copy its code or apply it straight into your checkout!
+            Updated daily at 11 Wind Street, Swansea. Tap any deal to copy its code or apply it straight into your checkout!
           </p>
         </div>
       </section>
