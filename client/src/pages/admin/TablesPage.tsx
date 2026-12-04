@@ -4,38 +4,19 @@ import { QRCodeSVG } from 'qrcode.react'
 import { api } from '../../services/api'
 import { useAuthStore } from '../../store/authStore'
 import { Table } from '../../types'
+import FloorPlanCanvas from '../../components/FloorPlanCanvas'
 import {
   Plus, QrCode, Edit2, Trash2, Grid3X3, Table2,
-  Users, CreditCard, X, Printer,
+  CreditCard, X, Printer, Move, Save, CheckCircle2,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 import { useTranslation } from '../../i18n/useTranslation'
 
 const statusConfig: Record<string, { label: string; color: string; border: string; bg: string }> = {
-  AVAILABLE: {
-    label: 'tables.status.available',
-    color: 'text-emerald-300',
-    border: 'border-emerald-500/30',
-    bg: 'bg-emerald-500/10',
-  },
-  OCCUPIED: {
-    color: 'text-red-300',
-    border: 'border-red-500/30',
-    bg: 'bg-red-500/10',
-    label: 'tables.status.occupied',
-  },
-  RESERVED: {
-    color: 'text-amber-300',
-    border: 'border-amber-500/30',
-    bg: 'bg-amber-500/10',
-    label: 'tables.status.reserved',
-  },
-  MAINTENANCE: {
-    color: 'text-surface-400',
-    border: 'border-surface-500/30',
-    bg: 'bg-surface-600/30',
-    label: 'tables.status.maintenance',
-  },
+  AVAILABLE: { label: 'Available', color: 'text-emerald-300', border: 'border-emerald-500/30', bg: 'bg-emerald-500/10' },
+  OCCUPIED: { label: 'Occupied', color: 'text-red-300', border: 'border-red-500/30', bg: 'bg-red-500/10' },
+  RESERVED: { label: 'Reserved', color: 'text-amber-300', border: 'border-amber-500/30', bg: 'bg-amber-500/10' },
+  MAINTENANCE: { label: 'Closed', color: 'text-zinc-400', border: 'border-zinc-500/30', bg: 'bg-zinc-600/30' },
 }
 
 export default function TablesPage() {
@@ -46,8 +27,11 @@ export default function TablesPage() {
   const [loading, setLoading] = useState(true)
   const [showModal, setShowModal] = useState(false)
   const [editingTable, setEditingTable] = useState<Table | null>(null)
+  const [selectedTable, setSelectedTable] = useState<Table | null>(null)
   const [qrTable, setQrTable] = useState<Table | null>(null)
-  const [viewMode, setViewMode] = useState<'grid' | 'floor'>('floor')
+  const [viewMode, setViewMode] = useState<'floor' | 'grid'>('floor')
+  const [editLayout, setEditLayout] = useState(false)
+  const [savingLayout, setSavingLayout] = useState(false)
 
   const loadTables = () => {
     api.getTables()
@@ -56,7 +40,9 @@ export default function TablesPage() {
       .finally(() => setLoading(false))
   }
 
-  useEffect(() => { loadTables() }, [])
+  useEffect(() => {
+    loadTables()
+  }, [])
 
   const handleSave = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault()
@@ -64,260 +50,297 @@ export default function TablesPage() {
     const data = {
       number: form.get('number') as string,
       capacity: parseInt(form.get('capacity') as string) || 4,
+      shape: (form.get('shape') as string) || 'SQUARE',
+      zone: (form.get('zone') as string) || 'Main Hall',
     }
     try {
       if (editingTable) {
         await api.updateTable(editingTable.id, data)
-        toast.success(t('tables.updated'))
+        toast.success('Table updated')
       } else {
         await api.createTable(data)
-        toast.success(t('tables.added'))
+        toast.success('Table added to floor plan')
       }
       setShowModal(false)
       setEditingTable(null)
       loadTables()
-    } catch (err: any) { toast.error(err.message) }
+    } catch (err: any) {
+      toast.error(err.message)
+    }
+  }
+
+  const handleSaveLayout = async () => {
+    setSavingLayout(true)
+    try {
+      await api.updateTableLayout(
+        tables.map((tbl, i) => ({
+          id: tbl.id,
+          posX: tbl.posX ?? (8 + (i % 4) * 22),
+          posY: tbl.posY ?? (12 + Math.floor(i / 4) * 28),
+          shape: tbl.shape,
+          zone: tbl.zone,
+        }))
+      )
+      toast.success('Floor plan layout saved!')
+      setEditLayout(false)
+      loadTables()
+    } catch {
+      toast.error('Failed to save floor layout')
+    } finally {
+      setSavingLayout(false)
+    }
   }
 
   const handleRegenerateQr = async (id: string) => {
     try {
       await api.regenerateTableQr(id)
-      toast.success(t('tables.qr_updated'))
+      toast.success('Table QR regenerated')
       loadTables()
-    } catch { toast.error(t('errors.failed')) }
+    } catch {
+      toast.error('Failed to update QR')
+    }
   }
 
   const handleDelete = async (id: string) => {
-    if (!confirm(t('tables.confirm_delete'))) return
+    if (!confirm('Remove this table from the floor plan?')) return
     try {
       await api.deleteTable(id)
-      toast.success(t('tables.deleted'))
+      toast.success('Table removed')
+      setSelectedTable(null)
       loadTables()
-    } catch { toast.error(t('errors.failed')) }
+    } catch {
+      toast.error('Failed to remove table')
+    }
   }
 
   const handleStatusChange = async (id: string, status: string) => {
     try {
       await api.updateTableStatus(id, status)
+      toast.success(`Table status set to ${status}`)
+      setSelectedTable(prev => (prev && prev.id === id ? { ...prev, status: status as any } : prev))
       loadTables()
-    } catch { toast.error(t('errors.failed')) }
+    } catch {
+      toast.error('Failed to update status')
+    }
   }
 
-  if (loading) return (
-    <div className="flex justify-center py-20">
-      <div className="w-10 h-10 border-2 border-primary-500/30 border-t-primary-500 rounded-full animate-spin" />
-    </div>
-  )
+  if (loading) {
+    return (
+      <div className="flex justify-center py-20">
+        <div className="w-10 h-10 border-2 border-orange-500/30 border-t-orange-500 rounded-full animate-spin" />
+      </div>
+    )
+  }
 
   return (
-    <div className="space-y-6 animate-fade-in">
-      <div className="flex items-center justify-between flex-wrap gap-4">
+    <div className="space-y-5 animate-fade-in">
+      <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
-          <h1 className="text-xl font-bold text-surface-50">{t('tables.title')}</h1>
-          <p className="text-sm text-surface-400 mt-1">{t('tables.subtitle')}</p>
+          <h1 className="text-xl font-bold text-white">Floor Plan & Tables</h1>
+          <p className="text-sm text-zinc-400 mt-0.5">
+            Tap any table to take a POS order, or toggle Edit Floor to arrange table positions
+          </p>
         </div>
-        <div className="flex items-center gap-2">
-          <div className="flex bg-surface-800 rounded-xl p-1 border border-surface-600/40">
+
+        <div className="flex flex-wrap items-center gap-2">
+          {viewMode === 'floor' && (
+            editLayout ? (
+              <>
+                <button
+                  onClick={handleSaveLayout}
+                  disabled={savingLayout}
+                  className="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold flex items-center gap-1.5"
+                >
+                  <Save size={16} /> {savingLayout ? 'Saving...' : 'Save Floor Layout'}
+                </button>
+                <button
+                  onClick={() => { setEditLayout(false); loadTables() }}
+                  className="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-sm font-semibold"
+                >
+                  Cancel
+                </button>
+              </>
+            ) : (
+              <button
+                onClick={() => setEditLayout(true)}
+                className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-orange-300 text-sm font-semibold flex items-center gap-1.5"
+              >
+                <Move size={15} /> Arrange Floor
+              </button>
+            )
+          )}
+
+          <div className="flex bg-zinc-900 rounded-xl p-1 border border-zinc-800">
             <button
               onClick={() => setViewMode('floor')}
-              className={`p-2 rounded-lg transition-all ${viewMode === 'floor' ? 'bg-primary-500/20 text-primary-200' : 'text-surface-400 hover:text-surface-200'}`}
-              title={t('tables.floor_plan')}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+                viewMode === 'floor' ? 'bg-orange-500 text-white' : 'text-zinc-400 hover:text-white'
+              }`}
             >
-              <Table2 size={16} />
+              <Table2 size={15} /> Floor Map
             </button>
             <button
-              onClick={() => setViewMode('grid')}
-              className={`p-2 rounded-lg transition-all ${viewMode === 'grid' ? 'bg-primary-500/20 text-primary-200' : 'text-surface-400 hover:text-surface-200'}`}
-              title={t('tables.grid_view')}
+              onClick={() => { setViewMode('grid'); setEditLayout(false) }}
+              className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 ${
+                viewMode === 'grid' ? 'bg-orange-500 text-white' : 'text-zinc-400 hover:text-white'
+              }`}
             >
-              <Grid3X3 size={16} />
+              <Grid3X3 size={15} /> Grid
             </button>
           </div>
+
           <button
             onClick={() => { setEditingTable(null); setShowModal(true) }}
-            className="bg-primary-500 hover:bg-primary-600 text-white text-sm font-semibold py-2.5 px-4 rounded-xl transition-all active:scale-[0.97] flex items-center gap-2"
+            className="bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 text-white text-sm font-bold py-2.5 px-4 rounded-xl flex items-center gap-1.5 shadow"
           >
-            <Plus size={16} />
-            {t('tables.add')}
+            <Plus size={16} /> Add Table
           </button>
         </div>
       </div>
 
-      {/* Legend */}
-      <div className="flex items-center gap-4 text-xs text-surface-400 bg-surface-800 rounded-xl px-4 py-3 border border-surface-600/40">
-        {Object.entries(statusConfig).map(([key, cfg]) => (
-          <div key={key} className="flex items-center gap-1.5">
-            <div className={`w-2.5 h-2.5 rounded-full ${cfg.bg} border ${cfg.border}`} />
-            <span>{t(cfg.label as any)}</span>
-          </div>
-        ))}
-      </div>
-
       {viewMode === 'floor' ? (
-        /* Floor Plan View */
-        <div className="bg-surface-800 rounded-2xl p-6 border border-surface-600/40 min-h-[400px]">
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-4">
-            {tables.map((table, i) => {
-              const cfg = statusConfig[table.status] || statusConfig.AVAILABLE
-              const isRound = ['1', '3', '5', '7', '9', '11', '13', '15'].includes(table.number)
-              return (
-                <div
-                  key={table.id}
-                  className={`group relative flex flex-col items-center justify-center p-4 rounded-2xl border-2 cursor-pointer transition-all duration-200 hover:scale-105 animate-card-enter ${cfg.bg} ${cfg.border} hover:shadow-lg`}
-                  style={{ animationDelay: `${i * 0.05}s` }}
-                >
-                  {/* Table shape */}
-                  <div className={`relative flex items-center justify-center mb-2 ${
-                    isRound ? 'w-16 h-16 rounded-full' : 'w-16 h-12 rounded-xl'
-                  } bg-surface-800/60 border border-surface-500/40`}>
-                    <span className="text-2xl font-bold text-surface-50">{table.number}</span>
-                  </div>
-
-                  {/* Capacity */}
-                  <div className="flex items-center gap-1 text-xs text-surface-400">
-                    <Users size={11} />
-                    <span>{table.capacity}</span>
-                  </div>
-
-                  {/* Status pill */}
-                  <div className={`mt-2 text-[10px] font-semibold px-2 py-0.5 rounded-full ${cfg.color} ${cfg.bg}`}>
-                    {t(cfg.label as any)}
-                  </div>
-
-                  {/* Hover actions */}
-                  <div className="absolute inset-0 bg-surface-900/85 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity duration-200 flex flex-col items-center justify-center gap-2 p-2">
-                    <button
-                      onClick={(e) => { e.stopPropagation(); navigate(`/admin/pos?tableId=${table.id}`) }}
-                      className="w-full py-1.5 px-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[11px] font-bold flex items-center justify-center gap-1"
-                    >
-                      <CreditCard size={12} /> Take Order (POS)
-                    </button>
-                    <div className="flex items-center justify-center gap-1">
-                      <select
-                        value={table.status}
-                        onChange={e => handleStatusChange(table.id, e.target.value)}
-                        className="text-[10px] px-1.5 py-1 rounded-lg bg-surface-700 border border-surface-500 text-surface-200 outline-none"
-                        onClick={e => e.stopPropagation()}
-                      >
-                        {Object.entries(statusConfig).map(([value, sc]) => (
-                          <option key={value} value={value}>{t(sc.label as any)}</option>
-                        ))}
-                      </select>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setQrTable(table) }}
-                        title="Table QR Code"
-                        className="p-1.5 bg-surface-700 hover:bg-surface-600 rounded-lg text-surface-200"
-                      >
-                        <QrCode size={12} />
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); setEditingTable(table); setShowModal(true) }}
-                        className="p-1.5 bg-surface-700 hover:bg-surface-600 rounded-lg text-surface-300"
-                      >
-                        <Edit2 size={12} />
-                      </button>
-                      <button
-                        onClick={(e) => { e.stopPropagation(); handleDelete(table.id) }}
-                        className="p-1.5 bg-surface-700 hover:bg-red-500/20 rounded-lg text-red-400"
-                      >
-                        <Trash2 size={12} />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              )
-            })}
-
-            {tables.length === 0 && (
-              <div className="col-span-full text-center py-16 text-surface-400">
-                <Table2 className="w-12 h-12 mx-auto mb-3 text-surface-500" />
-                <p className="font-medium">{t('tables.no_tables')}</p>
-                <button
-                  onClick={() => { setEditingTable(null); setShowModal(true) }}
-                  className="mt-3 text-primary-200 text-sm hover:text-primary-100 underline"
-                >
-                  {t('tables.add_first')}
-                </button>
-              </div>
-            )}
-          </div>
-        </div>
+        <FloorPlanCanvas
+          tables={tables}
+          editable={editLayout}
+          currencySymbol="£"
+          onSelectTable={(tbl) => {
+            if (!editLayout) setSelectedTable(tbl)
+          }}
+          onChangePositions={setTables}
+        />
       ) : (
-        /* Grid View */
-        <div className="table-grid">
-          {tables.map((table, i) => {
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+          {tables.map((table) => {
             const cfg = statusConfig[table.status] || statusConfig.AVAILABLE
             return (
               <div
                 key={table.id}
-                className={`relative bg-surface-800 rounded-2xl p-4 text-center border-2 transition-all duration-200 animate-card-enter hover:shadow-glow ${cfg.border}`}
-                style={{ animationDelay: `${i * 0.05}s` }}
+                onClick={() => setSelectedTable(table)}
+                className={`bg-zinc-900 rounded-2xl p-4 text-center border-2 cursor-pointer transition-all hover:scale-105 ${cfg.border}`}
               >
-                <div className="text-3xl font-bold text-surface-50 mb-1">{table.number}</div>
-                <div className="text-xs text-surface-400 mb-2">{t('tables.capacity')}: {table.capacity}</div>
-                <div className={`text-xs font-semibold mb-3 ${cfg.color}`}>{t(cfg.label as any)}</div>
-                <div className="flex justify-center gap-1">
-                  <button
-                    onClick={() => navigate(`/admin/pos?tableId=${table.id}`)}
-                    title="Take Order in POS"
-                    className="p-1.5 bg-orange-500 hover:bg-orange-600 rounded-lg text-white"
-                  >
-                    <CreditCard size={14} />
-                  </button>
-                  <select
-                    value={table.status}
-                    onChange={e => handleStatusChange(table.id, e.target.value)}
-                    className="text-xs px-2 py-1 rounded-lg bg-surface-700 border border-surface-500 text-surface-200 outline-none"
-                  >
-                    {Object.entries(statusConfig).map(([value, sc]) => (
-                      <option key={value} value={value}>{t(sc.label as any)}</option>
-                    ))}
-                  </select>
-                  <button onClick={() => setQrTable(table)} className="p-1.5 bg-surface-700 hover:bg-surface-600 rounded-lg text-surface-300">
-                    <QrCode size={14} />
-                  </button>
-                  <button onClick={() => { setEditingTable(table); setShowModal(true) }} className="p-1.5 hover:bg-surface-700 rounded-lg text-surface-300">
-                    <Edit2 size={14} />
-                  </button>
-                  <button onClick={() => handleDelete(table.id)} className="p-1.5 hover:bg-red-500/10 rounded-lg text-red-400">
-                    <Trash2 size={14} />
-                  </button>
+                <div className="text-3xl font-black text-white mb-1">T{table.number}</div>
+                <div className="text-xs text-zinc-400 mb-2">
+                  {table.capacity} seats · {table.zone || 'Main Hall'}
                 </div>
+                <div className={`text-xs font-bold mb-3 ${cfg.color}`}>
+                  {table.activeOrder ? `£${table.activeOrder.total.toFixed(2)} Open` : cfg.label}
+                </div>
+                <button
+                  onClick={(e) => { e.stopPropagation(); navigate(`/admin/pos?tableId=${table.id}`) }}
+                  className="w-full py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold flex items-center justify-center gap-1"
+                >
+                  <CreditCard size={13} /> POS Order
+                </button>
               </div>
             )
           })}
         </div>
       )}
 
-      {/* Table QR Code Modal */}
-      {qrTable && (
+      {/* Selected Table Touch Drawer / Modal */}
+      {selectedTable && (
         <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white text-surface-900 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+          <div className="bg-zinc-900 rounded-3xl p-6 max-w-sm w-full border border-zinc-800 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg">Table {qrTable.number} Order QR</h3>
-              <button onClick={() => setQrTable(null)} className="text-surface-500 hover:text-surface-900">
+              <div>
+                <h3 className="text-xl font-black text-white">Table {selectedTable.number}</h3>
+                <p className="text-xs text-zinc-400">
+                  {selectedTable.capacity} seats · {selectedTable.zone || 'Main Hall'} · {selectedTable.shape || 'SQUARE'}
+                </p>
+              </div>
+              <button onClick={() => setSelectedTable(null)} className="p-2 rounded-xl bg-zinc-800 text-zinc-400 hover:text-white">
+                <X size={18} />
+              </button>
+            </div>
+
+            {selectedTable.activeOrder && (
+              <div className="p-3.5 rounded-2xl bg-amber-500/15 border border-amber-500/30 text-amber-200 text-sm flex items-center justify-between">
+                <span>Active Order #{selectedTable.activeOrder.orderNumber}</span>
+                <span className="font-black">£{selectedTable.activeOrder.total.toFixed(2)}</span>
+              </div>
+            )}
+
+            <button
+              onClick={() => navigate(`/admin/pos?tableId=${selectedTable.id}`)}
+              className="w-full py-3.5 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 text-white font-black text-sm flex items-center justify-center gap-2 shadow-lg"
+            >
+              <CreditCard size={18} />
+              {selectedTable.activeOrder ? 'Open Tab in Touch POS' : 'Take Order in Touch POS'}
+            </button>
+
+            <div>
+              <p className="text-xs font-semibold text-zinc-400 mb-2">Quick Status</p>
+              <div className="grid grid-cols-2 gap-2">
+                {Object.entries(statusConfig).map(([key, cfg]) => (
+                  <button
+                    key={key}
+                    onClick={() => handleStatusChange(selectedTable.id, key)}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold border flex items-center justify-center gap-1.5 ${
+                      selectedTable.status === key
+                        ? `${cfg.bg} ${cfg.border} ${cfg.color}`
+                        : 'bg-zinc-950 border-zinc-800 text-zinc-400 hover:text-white'
+                    }`}
+                  >
+                    {selectedTable.status === key && <CheckCircle2 size={13} />}
+                    {cfg.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="flex gap-2 pt-2 border-t border-zinc-800">
+              <button
+                onClick={() => { setQrTable(selectedTable); setSelectedTable(null) }}
+                className="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 flex items-center justify-center gap-1"
+              >
+                <QrCode size={14} /> Table QR
+              </button>
+              <button
+                onClick={() => { setEditingTable(selectedTable); setShowModal(true); setSelectedTable(null) }}
+                className="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 flex items-center justify-center gap-1"
+              >
+                <Edit2 size={14} /> Edit
+              </button>
+              <button
+                onClick={() => handleDelete(selectedTable.id)}
+                className="py-2.5 px-3 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-xs font-semibold text-red-400 flex items-center justify-center"
+              >
+                <Trash2 size={14} />
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Table QR Modal */}
+      {qrTable && (
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-white text-zinc-900 rounded-3xl p-6 max-w-sm w-full shadow-2xl space-y-4">
+            <div className="flex items-center justify-between">
+              <h3 className="font-black text-lg">Table {qrTable.number} QR Order</h3>
+              <button onClick={() => setQrTable(null)} className="text-zinc-500 hover:text-zinc-900">
                 <X size={20} />
               </button>
             </div>
-            <div className="flex flex-col items-center bg-surface-50 rounded-2xl p-5 border border-surface-100">
+            <div className="flex flex-col items-center bg-zinc-50 rounded-2xl p-5 border border-zinc-200">
               <QRCodeSVG
                 value={`${window.location.origin}/menu?businessId=${business?.id || ''}&tableId=${qrTable.id}&table=${qrTable.number}`}
-                size={180}
+                size={190}
                 level="M"
               />
-              <p className="mt-3 font-bold text-sm text-surface-800">Flame — Table {qrTable.number}</p>
-              <p className="text-xs text-surface-500">Scan to browse menu & order from this table</p>
+              <p className="mt-3 font-black text-sm text-zinc-900">FLAME KEBAB HOUSE — TABLE {qrTable.number}</p>
+              <p className="text-xs text-zinc-500">Scan to browse menu & order from this table</p>
             </div>
             <div className="flex gap-2">
               <button
                 onClick={() => handleRegenerateQr(qrTable.id)}
-                className="flex-1 py-2.5 rounded-xl bg-surface-100 hover:bg-surface-200 text-surface-800 text-xs font-semibold"
+                className="flex-1 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 text-xs font-bold"
               >
                 Regenerate QR
               </button>
               <button
                 onClick={() => window.print()}
-                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold flex items-center justify-center gap-1.5"
               >
                 <Printer size={14} /> Print QR
               </button>
@@ -326,54 +349,52 @@ export default function TablesPage() {
         </div>
       )}
 
-      {/* Add/Edit Modal */}
+      {/* Add/Edit Table Modal */}
       {showModal && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-surface-800 rounded-2xl p-6 max-w-sm w-full border border-surface-600/40 animate-scale-in">
-            <div className="flex items-center justify-between mb-5">
-              <h2 className="text-lg font-bold text-surface-50">
-                {editingTable ? t('edit') : t('tables.add')}
+        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-zinc-900 rounded-3xl p-6 max-w-sm w-full border border-zinc-800 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-lg font-bold text-white">
+                {editingTable ? `Edit Table ${editingTable.number}` : 'Add Floor Table'}
               </h2>
-              <button
-                onClick={() => { setShowModal(false); setEditingTable(null) }}
-                className="p-1.5 hover:bg-surface-700 rounded-lg text-surface-400"
-              >
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M18 6L6 18M6 6l12 12" />
-                </svg>
+              <button onClick={() => { setShowModal(false); setEditingTable(null) }} className="p-1.5 rounded-lg bg-zinc-800 text-zinc-400">
+                <X size={16} />
               </button>
             </div>
-            <form onSubmit={handleSave} className="space-y-4">
+            <form onSubmit={handleSave} className="space-y-3.5">
               <div>
-                <label className="block text-sm font-medium text-surface-300 mb-1.5">{t('tables.table_number')}</label>
-                <input
-                  name="number"
-                  defaultValue={editingTable?.number || ''}
-                  className="input-field"
-                  required
-                />
+                <label className="block text-xs font-semibold text-zinc-300 mb-1">Table Number</label>
+                <input name="number" defaultValue={editingTable?.number || ''} className="input-field" required />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Seats</label>
+                  <input name="capacity" type="number" defaultValue={editingTable?.capacity || 4} className="input-field" required min={1} />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-zinc-300 mb-1">Shape</label>
+                  <select name="shape" defaultValue={editingTable?.shape || 'SQUARE'} className="input-field">
+                    <option value="SQUARE">Square</option>
+                    <option value="ROUND">Round</option>
+                    <option value="RECT">Booth / Rect</option>
+                  </select>
+                </div>
               </div>
               <div>
-                <label className="block text-sm font-medium text-surface-300 mb-1.5">{t('tables.capacity')}</label>
-                <input
-                  name="capacity"
-                  type="number"
-                  defaultValue={editingTable?.capacity || 4}
-                  className="input-field"
-                  required
-                  min={1}
-                />
+                <label className="block text-xs font-semibold text-zinc-300 mb-1">Floor Zone</label>
+                <select name="zone" defaultValue={editingTable?.zone || 'Main Hall'} className="input-field">
+                  <option value="Window">Wind St Window</option>
+                  <option value="Main Hall">Main Hall</option>
+                  <option value="VIP Booth">VIP Booth</option>
+                  <option value="Patio">Patio</option>
+                </select>
               </div>
-              <div className="flex gap-3 pt-2">
-                <button type="submit" className="bg-primary-500 hover:bg-primary-600 text-white font-semibold py-3 px-6 rounded-xl flex-1 transition-all active:scale-[0.97]">
-                  {editingTable ? t('save') : t('add')}
+              <div className="flex gap-2 pt-2">
+                <button type="submit" className="flex-1 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm">
+                  {editingTable ? 'Save Changes' : 'Add Table'}
                 </button>
-                <button
-                  type="button"
-                  onClick={() => { setShowModal(false); setEditingTable(null) }}
-                  className="bg-surface-700 hover:bg-surface-600 text-surface-200 font-semibold py-3 px-6 rounded-xl flex-1 transition-all active:scale-[0.97] border border-surface-500/30"
-                >
-                  {t('cancel')}
+                <button type="button" onClick={() => { setShowModal(false); setEditingTable(null) }} className="px-4 py-3 rounded-xl bg-zinc-800 text-zinc-200 font-semibold text-sm">
+                  Cancel
                 </button>
               </div>
             </form>

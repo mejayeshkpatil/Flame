@@ -6,8 +6,8 @@ import { useCart } from '../store/CartContext'
 import { useNetworkStatus } from '../hooks/useNetworkStatus'
 import { MenuCategory, MenuItem } from '../types'
 import {
-  ShoppingCart, Plus, Minus, ChevronLeft, Coffee, Bell, Home, Sparkles,
-  UtensilsCrossed, Timer, Package, ShoppingBag, Star,
+  ShoppingCart, Plus, Home, Bell, Search, Timer, X,
+  GraduationCap, Flame, Sparkles, ShoppingBag,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
 
@@ -18,17 +18,25 @@ export default function MenuPage() {
   const navigate = useNavigate()
   const urlBusinessId = searchParams.get('businessId') || ''
   const tableId = searchParams.get('tableId')
+  const tableNumber = searchParams.get('table')
   const existingOrderParam = searchParams.get('existingOrderId')
   const studentQrParam = searchParams.get('studentQr')
+  const categoryParam = searchParams.get('category')
+
   const [businessId, setBusinessId] = useState(urlBusinessId)
-  const [businessName, setBusinessName] = useState('')
+  const [businessName, setBusinessName] = useState('Flame Kebab House')
   const [categories, setCategories] = useState<MenuCategory[]>([])
   const [activeCategory, setActiveCategory] = useState<string>('')
+  const [search, setSearch] = useState('')
   const [loading, setLoading] = useState(true)
   const [selectedItem, setSelectedItem] = useState<MenuItem | null>(null)
   const [itemModifiers, setItemModifiers] = useState<Record<string, string[]>>({})
   const [itemNotes, setItemNotes] = useState('')
-  const { addItem, itemCount, setTableId, setBusinessId: setCartBusinessId, setExistingOrderId, studentPass, setStudentPass } = useCart()
+
+  const {
+    addItem, itemCount, subtotal, setTableId,
+    setBusinessId: setCartBusinessId, setExistingOrderId, studentPass, setStudentPass,
+  } = useCart()
 
   useEffect(() => {
     if (tableId) setTableId(tableId)
@@ -41,7 +49,7 @@ export default function MenuPage() {
         .then((res) => {
           if (res.valid && res.student) {
             setStudentPass(res.student)
-            toast.success(`Student pass active: ${res.student.discountPercent}% off!`)
+            toast.success(`Student pass active: ${res.student.discountPercent}% OFF`)
           }
         })
         .catch(() => {})
@@ -79,26 +87,55 @@ export default function MenuPage() {
   useEffect(() => {
     if (!businessId) return
     api.getCategories(businessId)
-      .then(data => {
+      .then((data: MenuCategory[]) => {
         setCategories(data)
+        if (categoryParam) {
+          const matched = data.find(c => c.name.toLowerCase() === categoryParam.toLowerCase())
+          if (matched) {
+            setActiveCategory(matched.id)
+            return
+          }
+        }
         if (data.length > 0) setActiveCategory(data[0].id)
       })
-      .catch(() => {
-        if (!urlBusinessId) toast.error('Restaurant not configured yet')
-        else toast.error('Failed to load menu')
-      })
+      .catch(() => toast.error('Failed to load menu'))
       .finally(() => setLoading(false))
-  }, [businessId])
+  }, [businessId, categoryParam])
+
+  const openModifierModal = (item: MenuItem) => {
+    const defaults: Record<string, string[]> = {}
+    for (const mod of item.modifiers || []) {
+      if (mod.required && mod.options?.length > 0) {
+        defaults[mod.id] = [mod.options[0].id]
+      }
+    }
+    setSelectedItem(item)
+    setItemModifiers(defaults)
+    setItemNotes('')
+  }
 
   const handleAddToCart = (item: MenuItem) => {
     if (item.modifiers && item.modifiers.length > 0) {
-      setSelectedItem(item)
-      setItemModifiers({})
-      setItemNotes('')
+      openModifierModal(item)
     } else {
       addItem(item)
-      toast.success(t('menu_customer.add_to_cart'))
+      toast.success(`Added ${pick(item.name, item.nameAr)}`)
     }
+  }
+
+  const getModalPrice = () => {
+    if (!selectedItem) return 0
+    let extra = 0
+    for (const [modId, optIds] of Object.entries(itemModifiers)) {
+      const mod = selectedItem.modifiers.find(m => m.id === modId)
+      if (mod) {
+        for (const optId of optIds) {
+          const opt = mod.options.find(o => o.id === optId)
+          if (opt) extra += opt.price
+        }
+      }
+    }
+    return (selectedItem.discountPrice || selectedItem.price) + extra
   }
 
   const handleConfirmModifiers = () => {
@@ -110,56 +147,72 @@ export default function MenuPage() {
       }
     }
     addItem(selectedItem, 1, itemModifiers, itemNotes)
-    toast.success(t('menu_customer.add_to_cart'))
+    toast.success(`Added ${pick(selectedItem.name, selectedItem.nameAr)}`)
     setSelectedItem(null)
   }
 
-  const activeItems = categories.find(c => c.id === activeCategory)?.items || []
+  const activeItems = search
+    ? categories
+        .flatMap(c => c.items)
+        .filter(
+          i =>
+            i.name.toLowerCase().includes(search.toLowerCase()) ||
+            i.description?.toLowerCase().includes(search.toLowerCase())
+        )
+    : categories.find(c => c.id === activeCategory)?.items || []
 
   if (loading) {
     return (
-      <div className="min-h-screen bg-surface-50 flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-12 h-12 border-[3px] border-primary-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-surface-400">{t('loading')}</p>
+      <div className="min-h-screen bg-zinc-950 flex items-center justify-center">
+        <div className="text-center space-y-3">
+          <div className="w-12 h-12 border-4 border-orange-500 border-t-transparent rounded-full animate-spin mx-auto" />
+          <p className="text-zinc-400 text-sm">Firing up the Flame menu...</p>
         </div>
-      </div>
-    )
-  }
-
-  if (!businessId && categories.length === 0) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-surface-950 to-primary-950 flex flex-col items-center justify-center p-6 text-center">
-        <div className="w-20 h-20 rounded-3xl bg-white/5 border border-white/10 flex items-center justify-center mb-6">
-          <UtensilsCrossed className="w-10 h-10 text-emerald-400" />
-        </div>
-        <h1 className="text-2xl font-bold text-white mb-2">{t('consumer.welcome')}</h1>
-        <p className="text-white/50 mb-2">{t('no_data')}</p>
-        <p className="text-sm text-white/30 mb-8">للمشرف: امسح QR الخاص بالمطعم أو استخدم لوحة التحكم</p>
-        <button onClick={() => navigate('/login')} className="btn-primary">
-          {t('nav.dashboard')}
-        </button>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-surface-50 max-w-lg mx-auto pb-28">
-      {/* Header */}
-      <div className="sticky top-0 z-10 bg-white/90 backdrop-blur-xl border-b border-surface-100">
-        <div className="bg-gradient-to-br from-orange-600 via-red-600 to-amber-600 px-5 pt-5 pb-7">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-2">
-              {tableId && (
-                <button
-                  onClick={() => navigate(`/consumer?businessId=${businessId}&tableId=${tableId}`)}
-                  className="p-2.5 bg-white/15 hover:bg-white/25 rounded-2xl backdrop-blur-sm transition-all"
-                >
-                  <Home className="w-5 h-5 text-white" />
-                </button>
-              )}
+    <div className="min-h-screen bg-zinc-950 text-white pb-28" dir="ltr">
+      {/* Sticky Brand Header */}
+      <div className="sticky top-0 z-30 bg-zinc-950/95 backdrop-blur-xl border-b border-zinc-800">
+        <div className="bg-gradient-to-r from-red-700 via-orange-600 to-amber-600 px-4 sm:px-6 py-4">
+          <div className="max-w-6xl mx-auto flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <button
+                onClick={() => navigate(`/${businessId ? `?businessId=${businessId}` : ''}`)}
+                className="p-2 rounded-xl bg-black/25 hover:bg-black/40 transition-colors"
+              >
+                <Home size={18} />
+              </button>
+              <img
+                src="/images/flame-logo.jpg"
+                alt="Flame Kebab House"
+                className="w-10 h-10 rounded-full object-cover border-2 border-white/40 hidden sm:block"
+              />
+              <div>
+                <h1 className="font-black text-lg sm:text-xl leading-none">{businessName}</h1>
+                <p className="text-xs text-white/85 mt-0.5">
+                  {tableNumber ? `Table ${tableNumber} · Dine-In` : '11 Wind Street, Swansea · Freshly Grilled'}
+                </p>
+              </div>
             </div>
+
             <div className="flex items-center gap-2">
+              {!studentPass ? (
+                <button
+                  onClick={() => navigate(`/student-pass${businessId ? `?businessId=${businessId}` : ''}`)}
+                  className="px-3 py-2 rounded-xl bg-black/25 hover:bg-black/40 text-xs font-bold flex items-center gap-1.5"
+                >
+                  <GraduationCap size={15} />
+                  <span className="hidden sm:inline">Student 15% Off</span>
+                </button>
+              ) : (
+                <span className="px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-300/40 text-xs font-bold">
+                  🎓 -{studentPass.discountPercent}% Active
+                </span>
+              )}
+
               {tableId && (
                 <button
                   onClick={async () => {
@@ -169,111 +222,121 @@ export default function MenuPage() {
                         headers: { 'Content-Type': 'application/json' },
                         body: JSON.stringify({ tableId, businessId }),
                       })
-                      toast.success('Waiter has been notified!')
-                    } catch { toast.error('Could not reach waiter') }
+                      toast.success('Waiter notified!')
+                    } catch {
+                      toast.error('Failed to call waiter')
+                    }
                   }}
-                  className="p-2.5 bg-white/15 hover:bg-white/25 rounded-2xl backdrop-blur-sm transition-all"
-                  title={t('consumer.call_waiter')}
+                  className="p-2.5 rounded-xl bg-black/25 hover:bg-black/40"
+                  title="Call Waiter"
                 >
-                  <Bell className="w-5 h-5 text-white" />
+                  <Bell size={18} />
                 </button>
               )}
+
               <button
                 onClick={() => navigate('/cart' + window.location.search)}
-                className="relative p-2.5 bg-white/15 hover:bg-white/25 rounded-2xl backdrop-blur-sm transition-all"
+                className="relative px-3.5 py-2 rounded-xl bg-zinc-950 text-white font-bold text-sm flex items-center gap-2 shadow-lg"
               >
-                <ShoppingBag className="w-5 h-5 text-white" />
+                <ShoppingBag size={17} className="text-orange-400" />
+                <span>£{subtotal.toFixed(2)}</span>
                 {itemCount > 0 && (
-                  <span className="notif-count">{itemCount}</span>
+                  <span className="w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-black flex items-center justify-center">
+                    {itemCount}
+                  </span>
                 )}
               </button>
             </div>
           </div>
-          <div className="text-center">
-            <h1 className="font-bold text-xl text-white">{t('menu_customer.title')}</h1>
-            {businessName && <p className="text-sm text-orange-100/80 mt-0.5">{businessName}</p>}
-            {studentPass && (
-              <div className="inline-flex items-center gap-1.5 mt-2 px-3 py-1 rounded-full bg-white/20 backdrop-blur-sm text-xs font-semibold text-white">
-                <span>🎓 {studentPass.fullName} · {studentPass.discountPercent}% Student Discount Active</span>
-              </div>
-            )}
-          </div>
         </div>
 
-        {/* Category tabs */}
-        <div className="flex overflow-x-auto gap-2 px-5 py-3.5 scrollbar-hide bg-white">
-          {categories.map((cat, i) => (
-            <button
-              key={cat.id}
-              onClick={() => setActiveCategory(cat.id)}
-              className={`whitespace-nowrap px-5 py-2.5 rounded-2xl text-sm font-medium transition-all duration-300 ${
-                activeCategory === cat.id
-                  ? 'bg-gradient-to-l from-primary-600 to-emerald-500 text-white shadow-lg shadow-primary-200 scale-105'
-                  : 'bg-surface-50 text-surface-600 hover:bg-surface-100 border border-surface-200'
-              }`}
-              style={{ animationDelay: `${i * 0.05}s` }}
-            >
-              <span className="flex items-center gap-2">
-                {pick(cat.name, cat.nameAr)}
-              </span>
-            </button>
-          ))}
+        {/* Search & Category Strip */}
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-3 space-y-3">
+          <div className="relative">
+            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search doner, smash burger, pizza, loaded box..."
+              className="w-full bg-zinc-900 border border-zinc-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500"
+            />
+          </div>
+
+          {!search && (
+            <div className="flex overflow-x-auto gap-2 scrollbar-hide pb-1">
+              {categories.map((cat) => (
+                <button
+                  key={cat.id}
+                  onClick={() => setActiveCategory(cat.id)}
+                  className={`whitespace-nowrap px-4 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all ${
+                    activeCategory === cat.id
+                      ? 'bg-gradient-to-r from-red-600 to-orange-500 text-white shadow-lg shadow-orange-600/25'
+                      : 'bg-zinc-900 text-zinc-300 hover:text-white border border-zinc-800'
+                  }`}
+                >
+                  {pick(cat.name, cat.nameAr)}
+                </button>
+              ))}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Menu Items */}
-      <div className="p-4 space-y-3">
-        {activeItems.map((item, i) => (
+      {/* Menu Grid */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 py-6 grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        {activeItems.map((item, idx) => (
           <div
             key={item.id}
-            className="bg-white rounded-3xl p-4 border border-surface-100 shadow-soft hover:shadow-card-hover hover:-translate-y-0.5 transition-all duration-300 animate-slide-up"
-            style={{ animationDelay: `${i * 0.06}s` }}
+            className="group bg-zinc-900 rounded-2xl border border-zinc-800 hover:border-orange-500/50 overflow-hidden flex flex-col justify-between transition-all duration-300 hover:-translate-y-0.5 hover:shadow-xl hover:shadow-orange-950/30 animate-slide-up"
+            style={{ animationDelay: `${Math.min(idx, 10) * 0.03}s` }}
           >
-            <div className="flex gap-4">
+            <div className="flex sm:flex-col gap-3 p-3.5 sm:p-0">
               {item.image && (
-                <div className="relative w-28 h-28 rounded-2xl overflow-hidden shrink-0 shadow-md">
-                  <img src={item.image} alt="" className="w-full h-full object-cover" />
-                  {item.discountPrice && (
-                    <div className="absolute top-2 right-2 bg-gradient-to-br from-red-500 to-rose-500 text-white text-[10px] px-2 py-1 rounded-lg font-bold shadow-md">
-                      SALE
-                    </div>
+                <div className="relative w-24 h-24 sm:w-full sm:h-44 rounded-xl sm:rounded-none overflow-hidden shrink-0">
+                  <img
+                    src={item.image}
+                    alt={item.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  {item.modifiers?.length > 0 && (
+                    <span className="hidden sm:inline-flex items-center gap-1 absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-black/75 backdrop-blur-md text-[10px] font-bold text-orange-300 border border-orange-500/30">
+                      <Sparkles size={10} /> Customizable
+                    </span>
                   )}
                 </div>
               )}
-              <div className="flex-1 min-w-0 flex flex-col justify-between">
+
+              <div className="flex-1 sm:p-4 flex flex-col justify-between">
                 <div>
-                  <h3 className="font-bold text-surface-800 text-base leading-snug">{pick(item.name, item.nameAr)}</h3>
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="font-bold text-base text-white leading-snug">{pick(item.name, item.nameAr)}</h3>
+                    <span className="font-black text-base text-amber-400 shrink-0">
+                      £{(item.discountPrice || item.price).toFixed(2)}
+                    </span>
+                  </div>
                   {pick(item.description, item.descriptionAr) && (
-                    <p className="text-xs text-surface-400 mt-1 line-clamp-2 leading-relaxed">{pick(item.description, item.descriptionAr)}</p>
-                  )}
-                  {item.prepTime > 0 && (
-                    <div className="flex items-center gap-1 mt-1.5">
-                      <Timer size={11} className="text-surface-300" />
-                      <span className="text-[10px] text-surface-400">{item.prepTime} min</span>
-                    </div>
+                    <p className="text-xs text-zinc-400 mt-1.5 line-clamp-2 leading-relaxed">
+                      {pick(item.description, item.descriptionAr)}
+                    </p>
                   )}
                 </div>
-                <div className="flex items-center justify-between mt-3">
-                  <div className="flex items-center gap-2">
-                    {item.discountPrice ? (
-                      <div className="flex items-center gap-1.5">
-                        <span className="text-lg font-bold text-primary-600">{item.discountPrice}</span>
-                        <span className="text-xs text-surface-400 line-through">{item.price}</span>
-                      </div>
-                    ) : (
-                      <span className="text-lg font-bold text-surface-800">{item.price}</span>
-                    )}
-                  </div>
+
+                <div className="flex items-center justify-between mt-3 pt-2 border-t border-zinc-800/80">
+                  <span className="text-[11px] text-zinc-500 flex items-center gap-1">
+                    <Timer size={12} /> {item.prepTime || 10} min
+                  </span>
                   <button
                     onClick={() => handleAddToCart(item)}
                     disabled={!item.isAvailable}
-                    className={`p-3 rounded-2xl transition-all duration-200 active:scale-90 ${
+                    className={`px-4 py-2 rounded-xl text-xs font-bold transition-all active:scale-95 flex items-center gap-1.5 ${
                       item.isAvailable
-                        ? 'bg-gradient-to-br from-primary-500 to-emerald-400 text-white shadow-lg shadow-primary-200 hover:shadow-xl hover:shadow-primary-300 hover:-translate-y-0.5'
-                        : 'bg-surface-100 text-surface-400 cursor-not-allowed'
+                        ? 'bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 text-white shadow'
+                        : 'bg-zinc-800 text-zinc-500 cursor-not-allowed'
                     }`}
                   >
-                    {item.isAvailable ? <Plus size={20} /> : 'Sold out'}
+                    <Plus size={14} />
+                    {item.isAvailable ? (item.modifiers?.length ? 'Choose & Add' : 'Add') : 'Sold Out'}
                   </button>
                 </div>
               </div>
@@ -282,42 +345,46 @@ export default function MenuPage() {
         ))}
 
         {activeItems.length === 0 && (
-          <div className="text-center py-16 text-surface-400">
-            <ShoppingBag className="w-12 h-12 mx-auto mb-3 text-surface-200" />
-            <p className="font-medium">No items in this category yet</p>
+          <div className="col-span-full text-center py-20 text-zinc-500">
+            <Flame className="w-12 h-12 mx-auto mb-3 text-orange-500/40" />
+            <p className="font-medium">No matching dishes found</p>
           </div>
         )}
       </div>
 
-      {/* Modifier Modal */}
+      {/* Variant / Modifier Modal */}
       {selectedItem && (
-        <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-end justify-center animate-fade-in">
-          <div className="bg-white w-full max-w-lg rounded-t-4xl p-6 max-h-[80vh] overflow-y-auto animate-slide-up shadow-modal">
-            <div className="flex items-center justify-between mb-5">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fade-in">
+          <div className="bg-zinc-900 border border-zinc-800 w-full max-w-lg rounded-t-3xl sm:rounded-3xl p-6 max-h-[85vh] overflow-y-auto shadow-2xl animate-slide-up">
+            <div className="flex items-start justify-between gap-3 mb-4">
               <div>
-                <h2 className="text-xl font-bold text-surface-800">{pick(selectedItem.name, selectedItem.nameAr)}</h2>
-                <p className="text-sm text-primary-600 font-medium mt-0.5">${selectedItem.price.toFixed(2)}</p>
+                <h2 className="text-xl font-black text-white">{pick(selectedItem.name, selectedItem.nameAr)}</h2>
+                <p className="text-sm text-amber-400 font-bold mt-0.5">
+                  £{getModalPrice().toFixed(2)}
+                </p>
               </div>
-              <button onClick={() => setSelectedItem(null)} className="w-10 h-10 rounded-2xl bg-surface-100 hover:bg-surface-200 flex items-center justify-center transition-all">
-                <ChevronLeft size={20} className="text-surface-500" />
+              <button
+                onClick={() => setSelectedItem(null)}
+                className="p-2 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300"
+              >
+                <X size={18} />
               </button>
             </div>
 
-            <div className="divider mb-5" />
-
             <div className="space-y-5">
-              {selectedItem.modifiers.map(mod => (
+              {selectedItem.modifiers.map((mod) => (
                 <div key={mod.id}>
-                  <label className="block font-bold text-surface-700 mb-3 text-sm">
+                  <label className="block font-bold text-zinc-200 mb-2.5 text-sm">
                     {pick(mod.name, mod.nameAr)}
-                    {mod.required && <span className="text-red-500 ml-1">*</span>}
+                    {mod.required && <span className="text-red-400 ml-1">*</span>}
                   </label>
-                  <div className="space-y-2">
-                    {mod.options.map(opt => {
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    {mod.options.map((opt) => {
                       const isSelected = itemModifiers[mod.id]?.includes(opt.id)
                       return (
                         <button
                           key={opt.id}
+                          type="button"
                           onClick={() => {
                             if (mod.type === 'SINGLE') {
                               setItemModifiers(prev => ({ ...prev, [mod.id]: [opt.id] }))
@@ -331,22 +398,15 @@ export default function MenuPage() {
                               })
                             }
                           }}
-                          className={`w-full flex items-center justify-between p-3.5 rounded-2xl border-2 transition-all duration-200 ${
+                          className={`flex items-center justify-between p-3 rounded-xl border text-left text-sm transition-all ${
                             isSelected
-                              ? 'border-primary-500 bg-primary-50/50 text-primary-700 shadow-sm'
-                              : 'border-surface-200 hover:border-primary-200 hover:bg-surface-50'
+                              ? 'border-orange-500 bg-orange-500/15 text-white font-semibold'
+                              : 'border-zinc-800 bg-zinc-950 text-zinc-300 hover:border-zinc-700'
                           }`}
                         >
-                          <div className="flex items-center gap-3">
-                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center ${
-                              isSelected ? 'border-primary-500 bg-primary-500' : 'border-surface-300'
-                            }`}>
-                              {isSelected && <div className="w-2 h-2 rounded-full bg-white" />}
-                            </div>
-                            <span className="font-medium text-sm">{pick(opt.name, opt.nameAr)}</span>
-                          </div>
+                          <span>{pick(opt.name, opt.nameAr)}</span>
                           {opt.price > 0 && (
-                            <span className="text-sm font-medium text-primary-600 bg-primary-50 px-2.5 py-1 rounded-lg">+{opt.price}</span>
+                            <span className="text-xs font-bold text-amber-400">+£{opt.price.toFixed(2)}</span>
                           )}
                         </button>
                       )
@@ -356,43 +416,45 @@ export default function MenuPage() {
               ))}
 
               <div>
-                <label className="block font-bold text-surface-700 mb-3 text-sm">{t('menu_customer.notes')}</label>
+                <label className="block font-bold text-zinc-300 mb-2 text-xs">Kitchen Notes (optional)</label>
                 <textarea
                   value={itemNotes}
-                  onChange={e => setItemNotes(e.target.value)}
-                  className="textarea-field"
+                  onChange={(e) => setItemNotes(e.target.value)}
                   rows={2}
-                  placeholder={t('menu_customer.notes')}
+                  placeholder="No onions, extra chilli sauce..."
+                  className="w-full bg-zinc-950 border border-zinc-800 rounded-xl p-3 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500"
                 />
               </div>
             </div>
 
-            <div className="mt-6">
-              <button onClick={handleConfirmModifiers} className="btn-primary w-full flex items-center justify-center gap-2 py-4 text-base">
-                <ShoppingBag size={18} />
-                {t('menu_customer.add_to_cart')}
-              </button>
-            </div>
+            <button
+              onClick={handleConfirmModifiers}
+              className="mt-6 w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 text-white font-black text-base flex items-center justify-center gap-2 shadow-xl"
+            >
+              <ShoppingBag size={18} />
+              Add to Order — £{getModalPrice().toFixed(2)}
+            </button>
           </div>
         </div>
       )}
 
-      {/* Cart floating button */}
+      {/* Floating Checkout Bar */}
       {itemCount > 0 && (
-        <div className="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-white via-white/95 to-transparent">
-          <button
-            onClick={() => navigate('/cart' + window.location.search)}
-            className="w-full bg-gradient-to-br from-primary-600 to-emerald-500 hover:from-primary-700 hover:to-emerald-600 text-white font-bold py-4 px-6 rounded-2xl transition-all duration-200 active:scale-[0.98] shadow-lg shadow-emerald-200/50 flex items-center justify-between"
-          >
-            <div className="flex items-center gap-2">
-              <ShoppingCart size={20} />
-              <span>{t('menu_customer.cart')}</span>
-            </div>
-            <div className="flex items-center gap-2 bg-white/20 backdrop-blur-sm px-4 py-1.5 rounded-xl">
-              <span className="counter-badge">{itemCount}</span>
-              <span className="text-sm">{t('menu_customer.cart_items')}</span>
-            </div>
-          </button>
+        <div className="fixed bottom-0 left-0 right-0 z-30 p-4 bg-gradient-to-t from-zinc-950 via-zinc-950/95 to-transparent">
+          <div className="max-w-xl mx-auto">
+            <button
+              onClick={() => navigate('/cart' + window.location.search)}
+              className="w-full bg-gradient-to-r from-red-600 via-orange-600 to-amber-500 hover:brightness-110 text-white font-black py-4 px-6 rounded-2xl shadow-2xl shadow-orange-600/30 flex items-center justify-between transition-all active:scale-[0.98]"
+            >
+              <div className="flex items-center gap-2.5">
+                <ShoppingCart size={20} />
+                <span>View Order ({itemCount} items)</span>
+              </div>
+              <span className="bg-black/25 px-3.5 py-1 rounded-xl text-sm">
+                £{subtotal.toFixed(2)}
+              </span>
+            </button>
+          </div>
         </div>
       )}
     </div>

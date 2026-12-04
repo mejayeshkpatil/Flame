@@ -62,8 +62,9 @@ export default function CartPage() {
     }
   }
 
-  const currencyLabel = (publicBusiness?.currency || business?.currency || 'USD') === 'USD' ? '$' : (publicBusiness?.currency || '$')
-  const taxRate = publicBusiness?.taxRate ?? business?.taxRate ?? 8
+  const currencyRaw = publicBusiness?.currency || business?.currency || 'GBP'
+  const currencyLabel = currencyRaw === 'GBP' ? '£' : currencyRaw === 'USD' ? '$' : currencyRaw
+  const taxRate = publicBusiness?.taxRate ?? business?.taxRate ?? 0
   const serviceChargeRate = publicBusiness?.serviceChargeRate ?? business?.serviceChargeRate ?? 0
   const discountPercent = studentPass ? studentPass.discountPercent : 0
   const discountAmount = Number(((subtotal * discountPercent) / 100).toFixed(2))
@@ -249,9 +250,17 @@ export default function CartPage() {
               )}
               {item.selectedModifiers && Object.keys(item.selectedModifiers).length > 0 && (
                 <div className="flex flex-wrap gap-1.5 mt-2">
-                  {Object.values(item.selectedModifiers).flat().map((mod, i) => (
-                    <span key={i} className="text-[10px] px-2.5 py-1 bg-primary-50 text-primary-600 rounded-lg font-medium">+{mod}</span>
-                  ))}
+                  {Object.entries(item.selectedModifiers).flatMap(([modId, optIds]) => {
+                    const mod = item.menuItem.modifiers?.find(m => m.id === modId)
+                    return (optIds || []).map((optId) => {
+                      const opt = mod?.options?.find(o => o.id === optId)
+                      return (
+                        <span key={`${modId}-${optId}`} className="text-[11px] px-2.5 py-1 bg-orange-50 text-orange-700 rounded-lg font-medium">
+                          {opt ? pick(opt.name, opt.nameAr) : optId}
+                        </span>
+                      )
+                    })
+                  })}
                 </div>
               )}
             </div>

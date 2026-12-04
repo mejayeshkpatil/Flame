@@ -68,7 +68,7 @@ export default function StudentsPage() {
     }
   }
 
-  const currency = business?.currency === 'USD' ? '$' : business?.currency || '$'
+  const currency = business?.currency === 'GBP' || !business?.currency ? '£' : business.currency === 'USD' ? '$' : business.currency
 
   return (
     <div className="space-y-6 animate-fade-in">

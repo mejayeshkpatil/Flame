@@ -12,6 +12,50 @@ function generateOrderNumber(): number {
   return parseInt(Date.now().toString().slice(-6)) + Math.floor(Math.random() * 100)
 }
 
+async function resolveOrderItems(prisma: PrismaClient, items: any[]) {
+  let subtotal = 0
+  const orderItemsData = []
+
+  for (const item of items) {
+    const menuItem: any = await prisma.menuItem.findUnique({
+      where: { id: item.menuItemId },
+      include: { modifiers: { include: { options: true } } },
+    })
+    if (!menuItem || !menuItem.isAvailable) {
+      throw Object.assign(new Error(`Item ${item.menuItemId} not available`), { statusCode: 400 })
+    }
+
+    let modifiersExtra = 0
+    const selectedModifiers = item.selectedModifiers || {}
+    if (Array.isArray(menuItem.modifiers) && selectedModifiers && typeof selectedModifiers === 'object') {
+      for (const [modifierId, optionIds] of Object.entries(selectedModifiers)) {
+        const mod = menuItem.modifiers.find((m: any) => m.id === modifierId)
+        if (mod && Array.isArray(optionIds)) {
+          for (const optId of optionIds) {
+            const opt = mod.options?.find((o: any) => o.id === optId)
+            if (opt) modifiersExtra += Number(opt.price || 0)
+          }
+        }
+      }
+    }
+
+    const basePrice = menuItem.discountPrice || menuItem.price
+    const unitPrice = Number((basePrice + modifiersExtra).toFixed(2))
+    const qty = Math.max(1, Number(item.quantity) || 1)
+    subtotal += unitPrice * qty
+    orderItemsData.push({
+      menuItemId: item.menuItemId,
+      quantity: qty,
+      price: unitPrice,
+      notes: item.notes || null,
+      selectedModifiers,
+      sortOrder: item.sortOrder || 0,
+    })
+  }
+
+  return { subtotal: Number(subtotal.toFixed(2)), orderItemsData }
+}
+
 /**
  * POST /api/orders
  * Create a new order (public for online ordering, authenticated for staff).
@@ -53,25 +97,14 @@ router.post('/', async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'Order items required' })
     }
 
-    let subtotal = 0
-    const orderItemsData = []
-
-    for (const item of items) {
-      const menuItem = await prisma.menuItem.findUnique({ where: { id: item.menuItemId } })
-      if (!menuItem || !menuItem.isAvailable) {
-        return res.status(400).json({ error: `Item ${item.menuItemId} not available` })
-      }
-      const itemPrice = menuItem.discountPrice || menuItem.price
-      subtotal += itemPrice * item.quantity
-      orderItemsData.push({
-        menuItemId: item.menuItemId,
-        quantity: item.quantity,
-        price: itemPrice,
-        notes: item.notes || null,
-        selectedModifiers: item.selectedModifiers || {},
-        sortOrder: item.sortOrder || 0,
-      })
+    let resolved
+    try {
+      resolved = await resolveOrderItems(prisma, items)
+    } catch (e: any) {
+      if (e?.statusCode === 400) return res.status(400).json({ error: e.message })
+      throw e
     }
+    const { subtotal, orderItemsData } = resolved
 
     const settings = await prisma.business.findUnique({ where: { id: businessId } })
 
@@ -531,25 +564,14 @@ router.post('/:id/items', async (req: AuthRequest, res: Response) => {
       return res.status(400).json({ error: 'Cannot add items to delivered/cancelled order' })
     }
 
-    let additionalSubtotal = 0
-    const newItemsData = []
-
-    for (const item of items) {
-      const menuItem = await prisma.menuItem.findUnique({ where: { id: item.menuItemId } })
-      if (!menuItem || !menuItem.isAvailable) {
-        return res.status(400).json({ error: `Item ${item.menuItemId} not available` })
-      }
-      const itemPrice = menuItem.discountPrice || menuItem.price
-      additionalSubtotal += itemPrice * item.quantity
-      newItemsData.push({
-        menuItemId: item.menuItemId,
-        quantity: item.quantity,
-        price: itemPrice,
-        notes: item.notes || null,
-        selectedModifiers: item.selectedModifiers || {},
-        sortOrder: item.sortOrder || 0,
-      })
+    let resolved
+    try {
+      resolved = await resolveOrderItems(prisma, items)
+    } catch (e: any) {
+      if (e?.statusCode === 400) return res.status(400).json({ error: e.message })
+      throw e
     }
+    const { subtotal: additionalSubtotal, orderItemsData: newItemsData } = resolved
 
     const settings = await prisma.business.findUnique({ where: { id: existingOrder.businessId } })
     const additionalDiscount = existingOrder.discountPercent > 0

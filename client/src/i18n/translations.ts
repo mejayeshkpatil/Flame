@@ -21,8 +21,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'no': 'لا',
     'confirm_delete': 'هل أنت متأكد من الحذف؟',
     'no_data': 'لا توجد بيانات',
-    'currency': '$',
-    'currency_code': 'USD',
+    'currency': '£',
+    'currency_code': 'GBP',
 
     // Auth
     'login': 'تسجيل الدخول',
@@ -312,8 +312,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'no': 'Non',
     'confirm_delete': 'Êtes-vous sûr de vouloir supprimer ?',
     'no_data': 'Aucune donnée',
-    'currency': '$',
-    'currency_code': 'USD',
+    'currency': '£',
+    'currency_code': 'GBP',
 
     'login': 'Connexion',
     'login.title': 'Connexion',
@@ -569,8 +569,8 @@ export const translations: Record<Language, Record<string, string>> = {
   },
 
   en: {
-    'app.name': 'Flame',
-    'app.tagline': 'Flame Restaurant, POS & Kitchen System',
+    'app.name': 'Flame Kebab House',
+    'app.tagline': '11 Wind Street, Swansea · Freshly Grilled. Always Satisfying.',
     'loading': 'Loading...',
     'save': 'Save',
     'cancel': 'Cancel',
@@ -587,8 +587,8 @@ export const translations: Record<Language, Record<string, string>> = {
     'no': 'No',
     'confirm_delete': 'Are you sure?',
     'no_data': 'No data',
-    'currency': '$',
-    'currency_code': 'USD',
+    'currency': '£',
+    'currency_code': 'GBP',
 
     'login': 'Login',
     'login.title': 'Login',

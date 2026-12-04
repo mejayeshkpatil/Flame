@@ -118,6 +118,10 @@ model Table {
   number    String
   capacity  Int          @default(4)
   status    String       @default("AVAILABLE") // AVAILABLE, OCCUPIED, RESERVED, MAINTENANCE
+  posX      Int          @default(10) // Floor map X percentage (0-90)
+  posY      Int          @default(10) // Floor map Y percentage (0-90)
+  shape     String       @default("SQUARE") // SQUARE, ROUND, RECT
+  zone      String       @default("Main Hall") // Main Hall, Window, VIP Booth, Patio
   qrCode    String?
   isActive  Boolean      @default(true)
   createdAt DateTime     @default(now())

@@ -11,18 +11,17 @@
 
   body {
     font-family: 'Inter', 'Noto Sans Arabic', 'Tajawal', system-ui, sans-serif;
-    direction: rtl;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    @apply bg-surface-950 text-surface-50;
+    @apply bg-zinc-950 text-surface-50;
   }
 
   :root {
-    --color-primary: #2563eb;
-    --color-primary-dark: #0053db;
-    --color-primary-light: #b4c5ff;
-    --color-surface: #060e20;
-    --color-border: #222a3d;
+    --color-primary: #ea580c;
+    --color-primary-dark: #c2410c;
+    --color-primary-light: #fdba74;
+    --color-surface: #09090b;
+    --color-border: #27272a;
   }
 }
 
@@ -255,6 +254,24 @@
 
 .counter-badge {
   @apply inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 bg-primary-500 text-white text-[10px] font-bold rounded-full;
+}
+
+@keyframes ember-float {
+  0%, 100% { transform: translateY(0px) scale(1); opacity: 0.7; }
+  50% { transform: translateY(-10px) scale(1.12); opacity: 1; }
+}
+
+@keyframes flame-glow {
+  0%, 100% { box-shadow: 0 0 20px rgba(234, 88, 12, 0.35), 0 0 40px rgba(220, 38, 38, 0.15); }
+  50% { box-shadow: 0 0 32px rgba(249, 115, 22, 0.6), 0 0 60px rgba(220, 38, 38, 0.3); }
+}
+
+.animate-ember {
+  animation: ember-float 3.2s ease-in-out infinite;
+}
+
+.animate-flame-glow {
+  animation: flame-glow 2.6s ease-in-out infinite;
 }
 
 input, textarea, select { color-scheme: dark; }

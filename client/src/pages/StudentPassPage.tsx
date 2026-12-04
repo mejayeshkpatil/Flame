@@ -174,7 +174,7 @@ export default function StudentPassPage() {
               </div>
               <div>
                 <p className="text-xs text-surface-400">Total Saved</p>
-                <p className="font-bold text-emerald-600">${(activePass.totalSaved || 0).toFixed(2)}</p>
+                <p className="font-bold text-emerald-600">£{(activePass.totalSaved || 0).toFixed(2)}</p>
               </div>
             </div>
 

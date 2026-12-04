@@ -144,12 +144,28 @@ export interface OrderItem {
   updatedAt: string
 }
 
+export interface TableActiveOrder {
+  id: string
+  orderNumber: number
+  total: number
+  status: OrderStatus
+  paymentStatus: PaymentStatus
+  createdAt: string
+  customerName?: string | null
+  itemsCount?: number
+}
+
 export interface Table {
   id: string
   number: string
   capacity: number
   status: TableStatus
+  posX?: number
+  posY?: number
+  shape?: 'SQUARE' | 'ROUND' | 'RECT' | string
+  zone?: string
   qrCode?: string
+  activeOrder?: TableActiveOrder | null
 }
 
 export interface WifiQrCode {

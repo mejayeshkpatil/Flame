@@ -179,6 +179,8 @@ export const apiClient = {
   getTables: () => api.get('/tables').then(r => r.data),
   createTable: (data: any) => api.post('/tables', data).then(r => r.data),
   updateTable: (id: string, data: any) => api.put(`/tables/${id}`, data).then(r => r.data),
+  updateTableLayout: (tables: Array<{ id: string; posX: number; posY: number; shape?: string; zone?: string }>) =>
+    api.put('/tables/layout', { tables }).then(r => r.data),
   deleteTable: (id: string) => api.delete(`/tables/${id}`).then(r => r.data),
   updateTableStatus: (id: string, status: string) => api.patch(`/tables/${id}/status`, { status }).then(r => r.data),
   regenerateTableQr: (id: string) => api.post(`/tables/${id}/regenerate-qr`).then(r => r.data),

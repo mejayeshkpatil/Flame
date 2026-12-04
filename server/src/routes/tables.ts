@@ -8,18 +8,92 @@ const router = Router()
 
 /**
  * GET /api/tables
- * Get all active tables for the current business, ordered by number.
- * @returns {Table[]}
+ * Get all active tables for the current business with active dine-in order summary,
+ * sorted numerically by table number.
  */
 router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
   try {
     const prisma: PrismaClient = req.app.get('prisma')
     const tables = await prisma.table.findMany({
       where: { businessId: req.user!.businessId, isActive: true },
-      orderBy: { number: 'asc' },
+      include: {
+        orders: {
+          where: { status: { notIn: ['DELIVERED', 'CANCELLED'] } },
+          orderBy: { createdAt: 'desc' },
+          take: 1,
+          select: {
+            id: true,
+            orderNumber: true,
+            total: true,
+            status: true,
+            paymentStatus: true,
+            createdAt: true,
+            customerName: true,
+            _count: { select: { items: true } },
+          },
+        },
+      },
     })
-    res.json(tables)
+
+    const sorted = tables
+      .sort((a, b) => {
+        const na = parseInt(a.number, 10)
+        const nb = parseInt(b.number, 10)
+        if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb
+        return a.number.localeCompare(b.number)
+      })
+      .map(({ orders, ...table }) => ({
+        ...table,
+        activeOrder: orders[0]
+          ? {
+              ...orders[0],
+              itemsCount: orders[0]._count.items,
+            }
+          : null,
+      }))
+
+    res.json(sorted)
   } catch (error) {
+    console.error('Get tables error:', error)
+    res.status(500).json({ error: 'Internal server error' })
+  }
+})
+
+/**
+ * PUT /api/tables/layout
+ * Bulk-update floor plan coordinates (posX, posY, shape, zone) for tables.
+ */
+router.put('/layout', authenticate, requireRole('ADMIN', 'MANAGER', 'CASHIER'), async (req: AuthRequest, res: Response) => {
+  try {
+    const prisma: PrismaClient = req.app.get('prisma')
+    const { tables } = req.body as {
+      tables: Array<{ id: string; posX: number; posY: number; shape?: string; zone?: string }>
+    }
+
+    if (!Array.isArray(tables)) {
+      return res.status(400).json({ error: 'tables array required' })
+    }
+
+    await prisma.$transaction(
+      tables.map((t) =>
+        prisma.table.updateMany({
+          where: { id: t.id, businessId: req.user!.businessId },
+          data: {
+            posX: Math.max(0, Math.min(92, Math.round(t.posX))),
+            posY: Math.max(0, Math.min(88, Math.round(t.posY))),
+            ...(t.shape ? { shape: t.shape } : {}),
+            ...(t.zone ? { zone: t.zone } : {}),
+          },
+        })
+      )
+    )
+
+    const updated = await prisma.table.findMany({
+      where: { businessId: req.user!.businessId, isActive: true },
+    })
+    res.json(updated)
+  } catch (error) {
+    console.error('Update layout error:', error)
     res.status(500).json({ error: 'Internal server error' })
   }
 })
@@ -27,21 +101,30 @@ router.get('/', authenticate, async (req: AuthRequest, res: Response) => {
 /**
  * POST /api/tables
  * Create a new table and generate its QR code for self-ordering.
- * @body {number: string, capacity: number}
- * @returns 201 {Table} with QR code
  */
 router.post('/', authenticate, requireRole('ADMIN', 'MANAGER'), async (req: AuthRequest, res: Response) => {
   try {
     const prisma: PrismaClient = req.app.get('prisma')
-    const { number, capacity } = req.body
+    const { number, capacity, posX, posY, shape, zone } = req.body
     const domain = process.env.FRONTEND_URL || 'http://localhost:5173'
 
+    const count = await prisma.table.count({ where: { businessId: req.user!.businessId, isActive: true } })
+    const defaultX = posX !== undefined ? Number(posX) : 8 + (count % 4) * 23
+    const defaultY = posY !== undefined ? Number(posY) : 12 + Math.floor(count / 4) * 28
+
     const table = await prisma.table.create({
-      data: { number, capacity, businessId: req.user!.businessId },
+      data: {
+        number: String(number),
+        capacity: Number(capacity) || 4,
+        posX: defaultX,
+        posY: defaultY,
+        shape: shape || 'SQUARE',
+        zone: zone || 'Main Hall',
+        businessId: req.user!.businessId,
+      },
     })
 
-    // Generate QR code pointing to consumer page
-    const qrData = `${domain}/consumer?businessId=${req.user!.businessId}&tableId=${table.id}&table=${table.number}`
+    const qrData = `${domain}/menu?businessId=${req.user!.businessId}&tableId=${table.id}&table=${table.number}`
     const qrCode = await QRCode.toDataURL(qrData)
 
     const updated = await prisma.table.update({
@@ -58,8 +141,6 @@ router.post('/', authenticate, requireRole('ADMIN', 'MANAGER'), async (req: Auth
 /**
  * PUT /api/tables/:id
  * Update a table's properties.
- * @body {number?, capacity?, status?}
- * @returns {Table}
  */
 router.put('/:id', authenticate, requireRole('ADMIN', 'MANAGER'), async (req: AuthRequest, res: Response) => {
   try {
@@ -77,7 +158,6 @@ router.put('/:id', authenticate, requireRole('ADMIN', 'MANAGER'), async (req: Au
 /**
  * DELETE /api/tables/:id
  * Soft-delete a table (sets isActive to false).
- * @returns {message: string}
  */
 router.delete('/:id', authenticate, requireRole('ADMIN', 'MANAGER'), async (req: AuthRequest, res: Response) => {
   try {
@@ -95,8 +175,6 @@ router.delete('/:id', authenticate, requireRole('ADMIN', 'MANAGER'), async (req:
 /**
  * PATCH /api/tables/:id/status
  * Update a table's status (AVAILABLE, OCCUPIED, RESERVED, MAINTENANCE).
- * @body {status: TableStatus}
- * @returns {Table}
  */
 router.patch('/:id/status', authenticate, async (req: AuthRequest, res: Response) => {
   try {
@@ -115,8 +193,6 @@ router.patch('/:id/status', authenticate, async (req: AuthRequest, res: Response
 /**
  * POST /api/tables/:id/regenerate-qr
  * Regenerate the QR code for a table.
- * @returns {Table} with updated QR code
- * @throws 404 if table not found
  */
 router.post('/:id/regenerate-qr', authenticate, requireRole('ADMIN', 'MANAGER'), async (req: AuthRequest, res: Response) => {
   try {
@@ -125,7 +201,7 @@ router.post('/:id/regenerate-qr', authenticate, requireRole('ADMIN', 'MANAGER'),
     const table = await prisma.table.findUnique({ where: { id: req.params.id } })
     if (!table) return res.status(404).json({ error: 'Table not found' })
 
-    const qrData = `${domain}/consumer?businessId=${table.businessId}&tableId=${table.id}&table=${table.number}`
+    const qrData = `${domain}/menu?businessId=${table.businessId}&tableId=${table.id}&table=${table.number}`
     const qrCode = await QRCode.toDataURL(qrData)
 
     const updated = await prisma.table.update({

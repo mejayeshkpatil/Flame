@@ -278,7 +278,7 @@ export default function OrderTrackingPage() {
                   </div>
                 </div>
                 <div className="text-right">
-                  <p className="font-medium text-surface-700 text-sm">${(item.price * item.quantity).toFixed(2)}</p>
+                  <p className="font-medium text-surface-700 text-sm">£{(item.price * item.quantity).toFixed(2)}</p>
                   <span className={`text-[10px] px-2 py-0.5 rounded-lg font-medium ${
                     item.status === 'READY' ? 'bg-emerald-50 text-emerald-700' :
                     item.status === 'PREPARING' ? 'bg-blue-50 text-blue-700' :
@@ -296,8 +296,16 @@ export default function OrderTrackingPage() {
           <div className="divider mt-4 mb-4" />
           <div className="flex justify-between font-bold text-lg">
             <span className="text-surface-800">{t('menu_customer.total')}</span>
-            <span className="text-gradient">${order.total.toFixed(2)}</span>
+            <span className="text-gradient">£{order.total.toFixed(2)}</span>
           </div>
+          <a
+            href="https://share.google/L0aFxDnqRH7RYVSm7"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-4 block w-full text-center py-3 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 text-white font-bold text-sm hover:brightness-110 transition-all"
+          >
+            ★ Enjoyed your Flame meal? Leave a 5-Star Google Review
+          </a>
         </div>
 
         {/* Actions */}

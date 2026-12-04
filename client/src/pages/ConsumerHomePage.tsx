@@ -1,29 +1,45 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
+import { QRCodeSVG } from 'qrcode.react'
 import { api } from '../services/api'
-import { Business, MenuCategory } from '../types'
+import { Business, MenuCategory, MenuItem } from '../types'
 import {
-  Coffee, ShoppingBag, Bell, Clock, ChefHat,
-  MapPin, Star, Sparkles, Flame, Gift, GraduationCap, CreditCard,
+  Flame, ShoppingBag, Bell, Clock, ChefHat, MapPin, Star,
+  GraduationCap, CreditCard, Phone, ArrowRight, Sparkles, UtensilsCrossed,
 } from 'lucide-react'
-import LanguageSwitcher from '../components/ui/LanguageSwitcher'
 import toast from 'react-hot-toast'
-import { useTranslation } from '../i18n/useTranslation'
 import { useCart } from '../store/CartContext'
 
+const GOOGLE_REVIEW_URL = 'https://share.google/L0aFxDnqRH7RYVSm7'
+
+const CATEGORY_PHOTOS: Record<string, string> = {
+  'Loaded Boxes': '/images/cat-loaded-box.jpg',
+  'Doner Kebabs': '/images/cat-doner.jpg',
+  'Flame Grills': '/images/cat-grills.jpg',
+  'Burgers': '/images/cat-burgers.jpg',
+  'Pizza': '/images/cat-pizza.jpg',
+  'Wraps': '/images/cat-wraps.jpg',
+  'Fried Chicken': '/images/cat-chicken.jpg',
+  'Chips & Sides': '/images/cat-chips.jpg',
+  'Kids Loaded Boxes': '/images/cat-kids.jpg',
+}
+
 export default function ConsumerHomePage() {
-  const { t } = useTranslation()
   const [searchParams] = useSearchParams()
   const navigate = useNavigate()
   const urlBusinessId = searchParams.get('businessId') || ''
   const tableId = searchParams.get('tableId')
   const tableNumber = searchParams.get('table')
   const studentQr = searchParams.get('studentQr')
-  const { setStudentPass } = useCart()
+  const { setStudentPass, addItem, itemCount, setBusinessId: setCartBizId, setTableId } = useCart()
+
   const [businessId, setBusinessId] = useState(urlBusinessId)
   const [business, setBusiness] = useState<Business | null>(null)
-  const [stats, setStats] = useState<any>(null)
-  const [loading, setLoading] = useState(true)
+  const [categories, setCategories] = useState<MenuCategory[]>([])
+
+  useEffect(() => {
+    if (tableId) setTableId(tableId)
+  }, [tableId, setTableId])
 
   useEffect(() => {
     if (studentQr) {
@@ -31,7 +47,7 @@ export default function ConsumerHomePage() {
         .then((res) => {
           if (res.valid && res.student) {
             setStudentPass(res.student)
-            toast.success(`Student pass active (${res.student.discountPercent}% off)!`)
+            toast.success(`Student Pass Active: ${res.student.discountPercent}% OFF`)
           }
         })
         .catch(() => {})
@@ -39,40 +55,43 @@ export default function ConsumerHomePage() {
   }, [studentQr, businessId])
 
   useEffect(() => {
-    if (urlBusinessId) { setBusinessId(urlBusinessId); return }
+    if (urlBusinessId) {
+      setBusinessId(urlBusinessId)
+      setCartBizId(urlBusinessId)
+      return
+    }
     fetch('/api/settings/public')
       .then(r => r.json())
       .then(b => {
         if (b?.id) {
           setBusinessId(b.id)
+          setCartBizId(b.id)
           setBusiness(b)
         }
       })
       .catch(() => {})
-      .finally(() => setLoading(false))
   }, [urlBusinessId])
 
   useEffect(() => {
-    if (!businessId) { setLoading(false); return }
-    api.getCategories(businessId)
-      .then((cats) => {
-        const itemsCount = cats.reduce((s: number, c: MenuCategory) => s + c.items.length, 0)
-        setStats({ categories: cats.length, items: itemsCount })
-      })
-      .catch(() => {})
+    if (!businessId) return
+    api.getCategories(businessId).then(setCategories).catch(() => {})
     fetch(`/api/settings/public/${businessId}`)
       .then(r => r.json())
       .then(setBusiness)
       .catch(() => {})
-      .finally(() => setLoading(false))
   }, [businessId])
+
+  const signatureItems: MenuItem[] = categories
+    .flatMap(c => c.items)
+    .filter(i => i.isAvailable)
+    .slice(0, 6)
 
   const handleCallWaiter = async () => {
     try {
       await fetch('/api/orders/call-waiter', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tableId, businessId, message: 'Assistance requested' }),
+        body: JSON.stringify({ tableId, businessId, message: 'Customer requested assistance' }),
       })
       toast.success('Waiter has been notified!')
     } catch {
@@ -80,181 +99,337 @@ export default function ConsumerHomePage() {
     }
   }
 
-  const quickActions = [
-    {
-      icon: Coffee,
-      label: t('consumer.view_menu'),
-      desc: t('consumer.view_menu_desc'),
-      gradient: 'from-orange-500 to-red-600',
-      shadow: 'shadow-orange-200',
-      onClick: () => navigate(`/menu?businessId=${businessId}${tableId ? `&tableId=${tableId}` : ''}`),
-    },
-    {
-      icon: GraduationCap,
-      label: 'Student QR Pass',
-      desc: `${business?.studentDiscountPercent ?? 15}% student discount`,
-      gradient: 'from-amber-500 to-orange-600',
-      shadow: 'shadow-amber-200',
-      onClick: () => navigate(`/student-pass?businessId=${businessId}`),
-    },
-    {
-      icon: Bell,
-      label: t('consumer.call_waiter'),
-      desc: t('consumer.call_waiter_desc'),
-      gradient: 'from-emerald-500 to-teal-600',
-      shadow: 'shadow-emerald-200',
-      onClick: handleCallWaiter,
-    },
-    {
-      icon: Clock,
-      label: t('consumer.track_order'),
-      desc: t('consumer.track_order_desc'),
-      gradient: 'from-purple-500 to-violet-500',
-      shadow: 'shadow-purple-200',
-      onClick: () => {
-        const num = prompt('Enter order number:')
-        if (num) navigate(`/order/${num}?businessId=${businessId}`)
-      },
-    },
-  ]
+  const goMenu = (categoryName?: string) => {
+    const params = new URLSearchParams()
+    if (businessId) params.set('businessId', businessId)
+    if (tableId) params.set('tableId', tableId)
+    if (tableNumber) params.set('table', tableNumber)
+    if (categoryName) params.set('category', categoryName)
+    navigate(`/menu?${params.toString()}`)
+  }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-surface-950 via-surface-900 to-surface-950">
-      {/* Hero Section */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-orange-500/20 via-transparent to-transparent" />
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_bottom_left,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-transparent" />
-        <div className="absolute -top-40 -right-40 w-80 h-80 bg-orange-500/10 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-80 h-80 bg-red-500/10 rounded-full blur-3xl" />
-        <div className="absolute top-4 left-4 z-10">
-          <LanguageSwitcher />
-        </div>
-
-        <div className="relative px-6 pt-12 pb-24 text-center">
-          <div className="inline-flex items-center justify-center w-24 h-24 mx-auto mb-6 rounded-3xl bg-gradient-to-br from-orange-500 to-red-600 shadow-2xl shadow-orange-500/30 animate-bounce-in">
-            <Flame className="w-12 h-12 text-white" />
-          </div>
-
-          <h1 className="text-4xl font-bold text-white mb-3 drop-shadow-lg tracking-tight">
-            {business?.name || 'Flame'}
-          </h1>
-
-          {tableNumber && (
-            <div className="inline-flex items-center gap-2.5 bg-white/10 backdrop-blur-md border border-white/10 px-5 py-2.5 rounded-full shadow-lg animate-fade-in">
-              <MapPin size={14} className="text-orange-300" />
-              <span className="text-white/80 text-sm">{t('consumer.table')}</span>
-              <span className="font-bold text-white bg-orange-500/30 px-2.5 py-0.5 rounded-full text-sm">{tableNumber}</span>
-            </div>
-          )}
-
-          <p className="text-orange-200/80 mt-4 text-lg max-w-xs mx-auto leading-relaxed">
-            {t('consumer.scan_order')}
-          </p>
-        </div>
-      </div>
-
-      {/* Quick Actions */}
-      <div className="relative -mt-16 px-5">
-        <div className="bg-white/95 backdrop-blur-xl rounded-4xl shadow-elevated p-7 border border-white/30 animate-slide-up">
-          <div className="flex items-center gap-2 mb-6">
-            <Sparkles size={18} className="text-primary-500" />
-            <h2 className="text-lg font-bold text-surface-800">{t('consumer.what_to_do')}</h2>
-          </div>
-
-          <div className="grid grid-cols-2 gap-4">
-            {quickActions.map((action, idx) => (
-              <button
-                key={idx}
-                onClick={action.onClick}
-                className="group relative flex flex-col items-center gap-3 p-5 rounded-3xl bg-gradient-to-br from-surface-50 to-white border border-surface-100 hover:border-primary-100 hover:shadow-lg transition-all duration-300 active:scale-[0.97]"
-                style={{ animationDelay: `${idx * 0.08}s` }}
-              >
-                <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${action.gradient} ${action.shadow} flex items-center justify-center shadow-lg group-hover:scale-110 group-hover:rotate-3 transition-all duration-300`}>
-                  <action.icon className="w-7 h-7 text-white" />
-                </div>
-                <span className="font-bold text-surface-800 text-sm">{action.label}</span>
-                <span className="text-[11px] text-surface-400 leading-tight text-center">{action.desc}</span>
-              </button>
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* Featured Info & Stats */}
-      <div className="px-5 mt-6 space-y-4 pb-12">
-        {stats && (
-          <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-6 border border-white/10 animate-fade-in">
-            <div className="flex items-center justify-around">
-              {[
-                { value: stats.items, label: 'Menu Items', icon: Coffee, color: 'text-orange-400' },
-                { value: stats.categories, label: 'Categories', icon: Gift, color: 'text-amber-400' },
-                { value: '4.9', label: t('consumer.rating'), icon: Star, color: 'text-yellow-400' },
-              ].map((stat, i) => (
-                <div key={i} className="flex flex-col items-center gap-2">
-                  <stat.icon size={20} className={stat.color} />
-                  <p className="text-2xl font-bold text-white">{stat.value}</p>
-                  <p className="text-xs text-white/50">{stat.label}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {/* How it works */}
-        <div className="bg-white/5 backdrop-blur-xl rounded-3xl p-6 border border-white/10 animate-fade-in">
-          <div className="flex items-center gap-2.5 mb-5">
-            <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-400 to-emerald-500 flex items-center justify-center shadow-lg">
-              <ChefHat size={18} className="text-white" />
-            </div>
+    <div className="min-h-screen bg-zinc-950 text-white" dir="ltr">
+      {/* Top Brand Navigation */}
+      <header className="sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-xl border-b border-red-900/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
+            <img
+              src="/images/flame-logo.jpg"
+              alt="Flame Kebab House"
+              className="w-11 h-11 rounded-full object-cover border-2 border-orange-500 shadow-lg shadow-orange-500/20"
+            />
             <div>
-              <h3 className="font-bold text-white">{t('consumer.how_to_order')}</h3>
-              <p className="text-xs text-white/40">4 easy steps</p>
+              <span className="font-black text-base sm:text-lg tracking-tight text-white block leading-none">
+                FLAME KEBAB HOUSE
+              </span>
+              <span className="text-[11px] text-orange-400 font-medium">
+                11 Wind Street, Swansea · Fresh. Tasty. Flame.
+              </span>
             </div>
           </div>
 
-          <div className="space-y-4">
-            {[
-              { num: '1', text: t('consumer.step1'), icon: Coffee },
-              { num: '2', text: t('consumer.step2'), icon: ShoppingBag },
-              { num: '3', text: t('consumer.step3'), icon: ChefHat },
-              { num: '4', text: t('consumer.step4'), icon: Star },
-            ].map((step, i) => (
-              <div
-                key={step.num}
-                className="flex items-center gap-3.5 p-3 rounded-2xl bg-white/5 hover:bg-white/10 transition-colors"
-                style={{ animationDelay: `${i * 0.1}s` }}
+          <div className="flex items-center gap-2 sm:gap-3">
+            <button
+              onClick={() => navigate(`/student-pass${businessId ? `?businessId=${businessId}` : ''}`)}
+              className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 text-xs font-bold transition-all"
+            >
+              <GraduationCap size={15} /> Student 15% Off
+            </button>
+            <button
+              onClick={() => goMenu()}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-500 hover:to-orange-400 text-white text-xs sm:text-sm font-bold shadow-lg shadow-orange-600/25 transition-all active:scale-95 flex items-center gap-1.5"
+            >
+              <ShoppingBag size={16} />
+              Order {itemCount > 0 ? `(${itemCount})` : 'Now'}
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {/* Hero Section with Chalkboard Flame Banner */}
+      <section className="relative overflow-hidden border-b border-zinc-800">
+        <div
+          className="absolute inset-0 bg-cover bg-center opacity-35 scale-105"
+          style={{ backgroundImage: "url('/images/flame-hero-banner.webp')" }}
+        />
+        <div className="absolute inset-0 bg-gradient-to-r from-zinc-950 via-zinc-950/85 to-zinc-950/60" />
+        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-transparent to-zinc-950/60" />
+
+        {/* Subtle glowing embers */}
+        <div className="absolute top-12 right-16 w-44 h-44 bg-orange-600/20 rounded-full blur-3xl animate-ember pointer-events-none" />
+        <div className="absolute bottom-8 left-12 w-56 h-56 bg-red-600/15 rounded-full blur-3xl animate-ember pointer-events-none" />
+
+        <div className="relative max-w-7xl mx-auto px-4 sm:px-6 py-12 sm:py-20 grid lg:grid-cols-2 gap-10 items-center">
+          <div className="space-y-6 animate-slide-up">
+            <div className="inline-flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600/20 border border-red-500/40 text-red-300 text-xs font-bold">
+                <Flame size={14} className="text-orange-400" />
+                OPEN FLAME CHARCOAL GRILL
+              </span>
+              {tableNumber && (
+                <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+                  <MapPin size={13} /> Seated at Table {tableNumber}
+                </span>
+              )}
+            </div>
+
+            <h1 className="text-4xl sm:text-6xl font-black tracking-tight leading-[1.05]">
+              REAL FLAVOR.{' '}
+              <span className="bg-gradient-to-r from-orange-400 via-red-500 to-amber-400 bg-clip-text text-transparent">
+                REAL KEBAB.
+              </span>{' '}
+              REAL FOOD.
+            </h1>
+
+            <p className="text-zinc-300 text-base sm:text-lg max-w-xl leading-relaxed">
+              Freshly carved rotisserie doner, oak-fired shish grills, smashed beef burgers, stone-baked pizzas, and our famous Loaded Boxes — grilled fresh to order on Wind Street, Swansea.
+            </p>
+
+            <div className="flex flex-wrap gap-3 pt-1">
+              <button
+                onClick={() => goMenu()}
+                className="px-7 py-4 rounded-2xl bg-gradient-to-r from-red-600 via-orange-600 to-amber-500 hover:brightness-110 text-white font-extrabold text-base shadow-xl animate-flame-glow transition-all active:scale-95 flex items-center gap-2"
               >
-                <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-white/10 to-white/5 border border-white/10 flex items-center justify-center shrink-0">
-                  <step.icon size={16} className="text-emerald-300" />
+                <UtensilsCrossed size={20} />
+                Explore Menu & Order
+                <ArrowRight size={18} />
+              </button>
+
+              <button
+                onClick={() => navigate(`/student-pass${businessId ? `?businessId=${businessId}` : ''}`)}
+                className="px-6 py-4 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 border border-amber-500/40 text-amber-300 font-bold text-base transition-all active:scale-95 flex items-center gap-2"
+              >
+                <GraduationCap size={20} />
+                Student 15% QR Pass
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6 pt-2 text-xs text-zinc-400">
+              <span className="flex items-center gap-1.5">
+                <MapPin size={14} className="text-orange-400" /> 11 Wind Street, Swansea SA1 1DP
+              </span>
+              <span className="flex items-center gap-1.5">
+                <Phone size={14} className="text-orange-400" /> 01792 123456
+              </span>
+            </div>
+          </div>
+
+          {/* Right Hero Featured Showcase Card */}
+          <div className="relative hidden lg:block animate-fade-in">
+            <div className="relative rounded-3xl overflow-hidden border-2 border-orange-500/30 shadow-2xl shadow-orange-950/60 group">
+              <img
+                src="/images/cat-loaded-box.jpg"
+                alt="Flame Loaded Box"
+                className="w-full h-[380px] object-cover group-hover:scale-105 transition-transform duration-700"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/20 to-transparent" />
+              <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between">
+                <div>
+                  <span className="px-2.5 py-1 rounded-full bg-orange-500 text-white text-[11px] font-black uppercase">
+                    Most Ordered
+                  </span>
+                  <h3 className="text-2xl font-black text-white mt-2">Flame Loaded Boxes</h3>
+                  <p className="text-xs text-zinc-300">Smash Burgers · Doner · Chicken Strips · Cheesy Chips</p>
                 </div>
-                <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-0.5">
-                    <span className="w-5 h-5 rounded-full bg-primary-500/30 text-primary-300 flex items-center justify-center text-[10px] font-bold">
-                      {step.num}
-                    </span>
+                <button
+                  onClick={() => goMenu('Loaded Boxes')}
+                  className="px-4 py-2.5 rounded-xl bg-white text-zinc-950 font-extrabold text-sm hover:bg-orange-400 hover:text-white transition-colors"
+                >
+                  From £13.50
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Mouth-Watering Category Grid */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 py-12">
+        <div className="flex items-end justify-between mb-6">
+          <div>
+            <span className="text-xs font-bold uppercase tracking-widest text-orange-400">Fresh From The Fire</span>
+            <h2 className="text-2xl sm:text-3xl font-black mt-1">Browse Our Menu</h2>
+          </div>
+          <button
+            onClick={() => goMenu()}
+            className="text-sm font-bold text-orange-400 hover:text-orange-300 flex items-center gap-1"
+          >
+            Full Menu <ArrowRight size={16} />
+          </button>
+        </div>
+
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+          {categories.map((cat, i) => {
+            const img = CATEGORY_PHOTOS[cat.name] || '/images/cat-doner.jpg'
+            return (
+              <button
+                key={cat.id}
+                onClick={() => goMenu(cat.name)}
+                className="group relative rounded-2xl overflow-hidden bg-zinc-900 border border-zinc-800 hover:border-orange-500/60 transition-all duration-300 text-left shadow-lg hover:-translate-y-1 animate-card-enter"
+                style={{ animationDelay: `${i * 0.04}s` }}
+              >
+                <div className="aspect-[4/3] overflow-hidden">
+                  <img
+                    src={img}
+                    alt={cat.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+                  />
+                </div>
+                <div className="absolute inset-0 bg-gradient-to-t from-black via-black/35 to-transparent" />
+                <div className="absolute bottom-3 left-3 right-3">
+                  <p className="font-black text-base text-white group-hover:text-orange-300 transition-colors">
+                    {cat.name}
+                  </p>
+                  <p className="text-[11px] text-zinc-300">{cat.items?.length || 0} items</p>
+                </div>
+              </button>
+            )
+          })}
+        </div>
+      </section>
+
+      {/* Signature Favorites */}
+      {signatureItems.length > 0 && (
+        <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
+          <div className="flex items-center justify-between mb-6">
+            <div>
+              <span className="text-xs font-bold uppercase tracking-widest text-red-400 flex items-center gap-1">
+                <Sparkles size={13} /> Flame Signatures
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black mt-1">Craving-Worthy Favorites</h2>
+            </div>
+          </div>
+
+          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            {signatureItems.map((item) => (
+              <div
+                key={item.id}
+                className="group bg-zinc-900 rounded-2xl border border-zinc-800 hover:border-orange-500/40 overflow-hidden flex flex-col justify-between transition-all hover:shadow-xl hover:shadow-orange-950/30"
+              >
+                <div className="relative h-48 overflow-hidden">
+                  <img
+                    src={item.image || '/images/cat-loaded-box.jpg'}
+                    alt={item.name}
+                    loading="lazy"
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
+                  />
+                  <div className="absolute top-3 right-3 px-3 py-1 rounded-full bg-black/80 backdrop-blur-md text-amber-300 font-black text-sm border border-amber-500/30">
+                    £{(item.discountPrice || item.price).toFixed(2)}
                   </div>
-                  <p className="text-sm text-white/70">{step.text}</p>
+                </div>
+                <div className="p-4 flex-1 flex flex-col justify-between space-y-3">
+                  <div>
+                    <h3 className="font-bold text-lg text-white">{item.name}</h3>
+                    {item.description && (
+                      <p className="text-xs text-zinc-400 mt-1 line-clamp-2 leading-relaxed">{item.description}</p>
+                    )}
+                  </div>
+                  <button
+                    onClick={() => {
+                      if (item.modifiers?.length) {
+                        goMenu()
+                      } else {
+                        addItem(item)
+                        toast.success(`Added ${item.name} to order`)
+                      }
+                    }}
+                    className="w-full py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-500 hover:to-orange-400 text-white font-bold text-sm transition-all active:scale-95"
+                  >
+                    {item.modifiers?.length ? 'Customize & Add' : '+ Quick Add'}
+                  </button>
                 </div>
               </div>
             ))}
           </div>
-        </div>
-        {/* Staff Quick Links */}
-        <div className="flex items-center justify-center gap-3 pt-2">
+        </section>
+      )}
+
+      {/* Quick Actions + Student Club + Google Review Card */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-14 grid lg:grid-cols-3 gap-6">
+        {/* Student Membership Program */}
+        <div className="rounded-3xl bg-gradient-to-br from-amber-500/15 via-orange-600/10 to-zinc-900 border border-amber-500/30 p-6 flex flex-col justify-between space-y-4">
+          <div>
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center mb-4">
+              <GraduationCap size={26} />
+            </div>
+            <h3 className="text-xl font-black">Swansea Student Club</h3>
+            <p className="text-sm text-zinc-300 mt-2 leading-relaxed">
+              Students get <strong>{business?.studentDiscountPercent ?? 15}% OFF</strong> every order! Generate your digital QR pass in 10 seconds and scan at checkout or in-store.
+            </p>
+          </div>
           <button
-            onClick={() => navigate('/admin/pos')}
-            className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/70 flex items-center gap-1.5"
+            onClick={() => navigate(`/student-pass${businessId ? `?businessId=${businessId}` : ''}`)}
+            className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-sm transition-all"
           >
-            <CreditCard size={14} className="text-orange-400" /> Cashier POS
-          </button>
-          <button
-            onClick={() => navigate('/kitchen')}
-            className="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-xs text-white/70 flex items-center gap-1.5"
-          >
-            <ChefHat size={14} className="text-orange-400" /> Kitchen Display
+            Claim My 15% Student QR
           </button>
         </div>
-      </div>
+
+        {/* Table Service & Order Tracking */}
+        <div className="rounded-3xl bg-zinc-900 border border-zinc-800 p-6 flex flex-col justify-between space-y-4">
+          <div>
+            <h3 className="text-xl font-black">Dine-In & Live Tracking</h3>
+            <p className="text-sm text-zinc-400 mt-1">Need a server at your table or checking on your grill order?</p>
+            <div className="grid grid-cols-2 gap-3 mt-5">
+              <button
+                onClick={handleCallWaiter}
+                className="p-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 flex flex-col items-center gap-2 transition-all"
+              >
+                <Bell size={22} className="text-orange-400" />
+                <span className="text-xs font-bold">Call Waiter</span>
+              </button>
+              <button
+                onClick={() => {
+                  const num = prompt('Enter your Flame order number:')
+                  if (num) navigate(`/order/${num}?businessId=${businessId}`)
+                }}
+                className="p-4 rounded-2xl bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 flex flex-col items-center gap-2 transition-all"
+              >
+                <Clock size={22} className="text-emerald-400" />
+                <span className="text-xs font-bold">Track Order</span>
+              </button>
+            </div>
+          </div>
+          <div className="flex gap-2 pt-2 border-t border-zinc-800">
+            <button
+              onClick={() => navigate('/admin/pos')}
+              className="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 flex items-center justify-center gap-1.5"
+            >
+              <CreditCard size={14} className="text-orange-400" /> Cashier Touch POS
+            </button>
+            <button
+              onClick={() => navigate('/kitchen')}
+              className="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-zinc-200 flex items-center justify-center gap-1.5"
+            >
+              <ChefHat size={14} className="text-orange-400" /> Kitchen Display
+            </button>
+          </div>
+        </div>
+
+        {/* Google 5-Star Review QR Card */}
+        <div className="rounded-3xl bg-gradient-to-br from-red-950/60 via-zinc-900 to-zinc-900 border border-red-500/30 p-6 flex items-center gap-4">
+          <div className="bg-white p-2.5 rounded-2xl shrink-0 shadow-lg">
+            <QRCodeSVG value={GOOGLE_REVIEW_URL} size={108} level="M" />
+          </div>
+          <div className="space-y-2">
+            <div className="flex items-center gap-0.5 text-amber-400">
+              {[1, 2, 3, 4, 5].map(n => <Star key={n} size={14} fill="currentColor" />)}
+            </div>
+            <h3 className="font-black text-lg leading-tight">Enjoyed Your Meal?</h3>
+            <p className="text-xs text-zinc-300">Scan or tap to leave Flame Kebab House a Google review!</p>
+            <a
+              href={GOOGLE_REVIEW_URL}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-xs font-bold transition-colors"
+            >
+              Leave a Review <ArrowRight size={13} />
+            </a>
+          </div>
+        </div>
+      </section>
     </div>
   )
 }
