@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate, useLocation } from 'react-router-dom'
 import { useAuthStore } from '../store/authStore'
+import { soundEngine } from '../services/soundEngine'
 import toast from 'react-hot-toast'
 import { Eye, EyeOff, LogIn, Lock, Mail, Sparkles, Delete, KeyRound } from 'lucide-react'
 
@@ -26,9 +27,11 @@ export default function LoginPage() {
     setLoading(true)
     try {
       await login(email.trim(), password)
+      soundEngine.play('studentSuccess')
       toast.success('Signed in to Flame Staff Portal')
       navigate(from, { replace: true })
     } catch (err: any) {
+      soundEngine.play('error')
       toast.error(err.message || 'Login failed')
     } finally {
       setLoading(false)
@@ -41,9 +44,12 @@ export default function LoginPage() {
     setLoading(true)
     try {
       await loginWithPin(code)
+      soundEngine.play('studentSuccess')
       toast.success('PIN unlocked!')
+      setPin('')
       navigate(from, { replace: true })
     } catch (err: any) {
+      soundEngine.play('error')
       toast.error(err.message || 'Invalid PIN')
     } finally {
       setLoading(false)
@@ -148,6 +154,7 @@ export default function LoginPage() {
                     key={k}
                     type="button"
                     onClick={() => {
+                      soundEngine.play('tap')
                       if (k === 'C') setPin('')
                       else if (k === 'BS') setPin(p => p.slice(0, -1))
                       else setPin(p => (p.length < 6 ? p + k : p))

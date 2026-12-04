@@ -4,6 +4,8 @@ import { useCart } from '../store/CartContext'
 import { useAuthStore } from '../store/authStore'
 import { useNetworkStatus } from '../hooks/useNetworkStatus'
 import { api } from '../services/api'
+import { soundEngine } from '../services/soundEngine'
+import SoundToggleButton from '../components/ui/SoundToggleButton'
 import { Offer } from '../types'
 import StudentQrScannerModal from '../components/StudentQrScannerModal'
 import {
@@ -61,9 +63,11 @@ export default function CartPage() {
         setStudentPass(res.student)
         setAppliedOffer(null)
         setStudentCodeInput(res.student.qrToken)
+        soundEngine.play('studentSuccess')
         toast.success(`Student discount applied: ${res.student.discountPercent}% OFF!`)
       }
     } catch (err: any) {
+      soundEngine.play('error')
       toast.error(err?.response?.data?.error || 'Invalid student QR code')
     }
   }
@@ -78,10 +82,16 @@ export default function CartPage() {
         setStudentPass(null)
         setPromoCodeInput(code)
         localStorage.removeItem('flame_pending_promo')
-        if (!silent) toast.success(`Offer ${code} applied!`)
+        if (!silent) {
+          soundEngine.play('studentSuccess')
+          toast.success(`Offer ${code} applied!`)
+        }
       }
     } catch (err: any) {
-      if (!silent) toast.error(err?.response?.data?.error || 'Offer code invalid or minimum spend not met')
+      if (!silent) {
+        soundEngine.play('error')
+        toast.error(err?.response?.data?.error || 'Offer code invalid or minimum spend not met')
+      }
     }
   }
 
@@ -130,6 +140,7 @@ export default function CartPage() {
 
       if (existingOrderId) {
         const order = await api.addItemsToOrder(existingOrderId, itemsData)
+        soundEngine.play('orderPlaced')
         toast.success('Items added to your table order!')
         clearCart()
         navigate(`/order/${order.orderNumber}${window.location.search}`)
@@ -147,6 +158,7 @@ export default function CartPage() {
           businessId: effectiveBusinessId || publicBusiness?.id,
         }
         const order = await api.createOrder(orderData)
+        soundEngine.play('orderPlaced')
         toast.success(`Order #${order.orderNumber} sent to the Flame grill!`)
         clearCart()
         navigate(`/order/${order.orderNumber}${window.location.search}`)
@@ -207,12 +219,15 @@ export default function CartPage() {
               </p>
             </div>
           </div>
-          <button
-            onClick={clearCart}
-            className="px-3 py-2 bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 rounded-xl text-xs font-bold text-red-300 flex items-center gap-1.5"
-          >
-            <Trash2 size={14} /> Clear
-          </button>
+          <div className="flex items-center gap-2">
+            <SoundToggleButton compact />
+            <button
+              onClick={clearCart}
+              className="px-3 py-2 bg-red-500/15 hover:bg-red-500/25 border border-red-500/30 rounded-xl text-xs font-bold text-red-300 flex items-center gap-1.5"
+            >
+              <Trash2 size={14} /> Clear
+            </button>
+          </div>
         </div>
       </header>
 

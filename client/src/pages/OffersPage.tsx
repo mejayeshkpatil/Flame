@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../services/api'
 import { getSocket, joinBusinessRoom } from '../services/socket'
+import { soundEngine } from '../services/soundEngine'
+import SoundToggleButton from '../components/ui/SoundToggleButton'
 import { Offer } from '../types'
 import { Flame, Tag, Copy, ArrowRight, Sparkles, GraduationCap, ShoppingBag, Home } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -46,6 +48,7 @@ export default function OffersPage() {
   const applyAndOrder = (promoCode?: string | null) => {
     if (promoCode) {
       localStorage.setItem('flame_pending_promo', promoCode)
+      soundEngine.play('studentSuccess')
       toast.success(`Offer ${promoCode} saved for checkout!`)
     }
     navigate(`/menu${businessId ? `?businessId=${businessId}` : ''}`)
@@ -65,6 +68,7 @@ export default function OffersPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <SoundToggleButton compact />
             <button onClick={() => navigate('/')} className="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-zinc-800 text-xs font-semibold flex items-center gap-1.5 border border-zinc-800">
               <Home size={14} /> Home
             </button>

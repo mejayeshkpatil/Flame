@@ -1,13 +1,15 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../services/api'
 import { getSocket, joinBusinessRoom } from '../services/socket'
+import { soundEngine } from '../services/soundEngine'
 import { useAuthStore } from '../store/authStore'
 import { useNetworkStatus } from '../hooks/useNetworkStatus'
 import { Order } from '../types'
 import BrandedReceiptModal, { resolveOrderItemModifierNames } from '../components/BrandedReceiptModal'
+import SoundToggleButton from '../components/ui/SoundToggleButton'
 import {
-  ChefHat, Bell, CheckCircle, Clock, WifiOff, Volume2, VolumeX,
+  ChefHat, Bell, CheckCircle, Clock, WifiOff,
   Printer, RefreshCw, CreditCard, Delete, Lock, Radio, Utensils,
 } from 'lucide-react'
 import toast from 'react-hot-toast'
@@ -30,23 +32,7 @@ function getCachedOrders(): Order[] {
 }
 
 function playKitchenBell() {
-  try {
-    const AudioCtx = window.AudioContext || (window as any).webkitAudioContext
-    if (!AudioCtx) return
-    const ctx = new AudioCtx()
-    ;[659.25, 880].forEach((freq, idx) => {
-      const osc = ctx.createOscillator()
-      const gain = ctx.createGain()
-      osc.type = 'triangle'
-      osc.frequency.value = freq
-      gain.gain.setValueAtTime(0.18, ctx.currentTime + idx * 0.12)
-      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + idx * 0.12 + 0.35)
-      osc.connect(gain)
-      gain.connect(ctx.destination)
-      osc.start(ctx.currentTime + idx * 0.12)
-      osc.stop(ctx.currentTime + idx * 0.12 + 0.36)
-    })
-  } catch { /* ignore */ }
+  soundEngine.play('kitchenNewOrder')
 }
 
 export default function KitchenPage() {
@@ -57,15 +43,11 @@ export default function KitchenPage() {
   const [orders, setOrders] = useState<Order[]>(() => getCachedOrders())
   const [refreshing, setRefreshing] = useState(false)
   const [socketConnected, setSocketConnected] = useState(false)
-  const [soundEnabled, setSoundEnabled] = useState(true)
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'PENDING' | 'PREPARING' | 'READY'>('ALL')
   const [nowTick, setNowTick] = useState(() => Date.now())
   const [printOrder, setPrintOrder] = useState<Order | null>(null)
   const [pinInput, setPinInput] = useState('')
   const [unlocking, setUnlocking] = useState(false)
-
-  const soundRef = useRef(soundEnabled)
-  soundRef.current = soundEnabled
 
   const loadOrders = async (silent = false) => {
     if (!isAuthenticated) return
@@ -127,7 +109,7 @@ export default function KitchenPage() {
 
     const handleNewOrder = (order: Order) => {
       upsertOrder(order)
-      if (soundRef.current) playKitchenBell()
+      playKitchenBell()
       toast.custom(() => (
         <div className="bg-gradient-to-r from-red-600 to-orange-500 text-white px-4 py-3 rounded-xl shadow-2xl flex items-center gap-2 font-bold border border-amber-300/40">
           <Bell className="w-5 h-5 animate-bounce" />
@@ -140,7 +122,7 @@ export default function KitchenPage() {
     const handleItemsAdded = (payload: any) => {
       if (payload?.order) {
         upsertOrder(payload.order)
-        if (soundRef.current) playKitchenBell()
+        playKitchenBell()
         toast(`Items added to Order #${payload.order.orderNumber}!`, { icon: 'ðŸ”¥' })
       }
     }
@@ -190,6 +172,9 @@ export default function KitchenPage() {
   }, [isAuthenticated, business?.id])
 
   const handleOrderStatus = async (orderId: string, nextStatus: 'PREPARING' | 'READY' | 'DELIVERED') => {
+    soundEngine.play(
+      nextStatus === 'PREPARING' ? 'kitchenStartPrep' : nextStatus === 'READY' ? 'kitchenReady' : 'orderPlaced'
+    )
     // Instant optimistic UI update
     setOrders(prev => {
       const next =
@@ -208,6 +193,7 @@ export default function KitchenPage() {
   }
 
   const handleItemStatus = async (orderId: string, itemId: string, status: string) => {
+    soundEngine.play(status === 'READY' ? 'kitchenReady' : 'kitchenStartPrep')
     setOrders(prev => {
       const next = prev.map(o =>
         o.id !== orderId
@@ -234,9 +220,11 @@ export default function KitchenPage() {
     setUnlocking(true)
     try {
       await loginWithPin(code)
+      soundEngine.play('studentSuccess')
       toast.success('Kitchen Display unlocked!')
       setPinInput('')
     } catch (err: any) {
+      soundEngine.play('error')
       toast.error(err?.message || 'Invalid Kitchen PIN')
     } finally {
       setUnlocking(false)
@@ -265,6 +253,7 @@ export default function KitchenPage() {
                 key={k}
                 type="button"
                 onClick={() => {
+                  soundEngine.play('tap')
                   if (k === 'C') setPinInput('')
                   else if (k === 'BS') setPinInput(p => p.slice(0, -1))
                   else setPinInput(p => (p.length < 6 ? p + k : p))
@@ -362,13 +351,7 @@ export default function KitchenPage() {
               <WifiOff className="w-4 h-4" /> Offline
             </span>
           )}
-          <button
-            onClick={() => setSoundEnabled(!soundEnabled)}
-            className="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200"
-            title={soundEnabled ? 'Mute Bell' : 'Unmute Bell'}
-          >
-            {soundEnabled ? <Volume2 size={17} className="text-orange-400" /> : <VolumeX size={17} />}
-          </button>
+          <SoundToggleButton compact />
           <button
             onClick={() => loadOrders(false)}
             className="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200"

@@ -2,6 +2,8 @@ import { useState, useEffect } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { api } from '../services/api'
+import { soundEngine } from '../services/soundEngine'
+import SoundToggleButton from '../components/ui/SoundToggleButton'
 import { useCart } from '../store/CartContext'
 import { StudentMember } from '../types'
 import {
@@ -61,6 +63,7 @@ export default function StudentPassPage() {
       })
       setActivePass(student)
       setStudentPass(student)
+      soundEngine.play('studentSuccess')
       toast.success('Flame Student QR Pass issued!')
     } catch (err: any) {
       toast.error(err?.response?.data?.error || 'Could not register student pass')
@@ -77,6 +80,7 @@ export default function StudentPassPage() {
       if (res.valid && res.student) {
         setActivePass(res.student)
         setStudentPass(res.student)
+        soundEngine.play('studentSuccess')
         toast.success(`Student pass verified (${res.student.discountPercent}% off)!`)
       }
     } catch (err: any) {
@@ -104,7 +108,7 @@ export default function StudentPassPage() {
           <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-8 h-8 object-contain" />
           <span className="font-black tracking-tight">Flame Student Club</span>
         </div>
-        <div className="w-10" />
+        <SoundToggleButton compact />
       </div>
 
       <div className="max-w-lg mx-auto px-5 space-y-6">

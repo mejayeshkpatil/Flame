@@ -2,11 +2,13 @@ import { useState, useEffect } from 'react'
 import { useSearchParams, useNavigate } from 'react-router-dom'
 import { api } from '../../services/api'
 import { getSocket, joinBusinessRoom } from '../../services/socket'
+import { soundEngine } from '../../services/soundEngine'
 import { useAuthStore } from '../../store/authStore'
 import { MenuCategory, MenuItem, CartItem, Table, StudentMember, Order, Offer } from '../../types'
 import StudentQrScannerModal from '../../components/StudentQrScannerModal'
 import FloorPlanCanvas from '../../components/FloorPlanCanvas'
 import BrandedReceiptModal from '../../components/BrandedReceiptModal'
+import SoundToggleButton from '../../components/ui/SoundToggleButton'
 import {
   Plus, Minus, Trash2, ShoppingCart, X, Search, CreditCard, Wallet,
   QrCode, GraduationCap, Table2, Utensils, Package, Truck, Printer,
@@ -112,6 +114,10 @@ export default function POSPage() {
       }
     }
     const handleOrderUpdate = (order: Order) => {
+      if (order.status === 'READY') {
+        soundEngine.play('kitchenReady')
+        toast.success(`Order #${order.orderNumber} READY in Kitchen!`, { icon: '🔔' })
+      }
       setLiveOrders(prev => {
         if (order.status === 'DELIVERED' || order.status === 'CANCELLED') {
           return prev.filter(o => o.id !== order.id)
@@ -175,6 +181,7 @@ export default function POSPage() {
       : allItems
 
   const handleTapMenuItem = (item: MenuItem) => {
+    soundEngine.play('tap')
     if (item.modifiers && item.modifiers.length > 0) {
       const defaults: Record<string, string[]> = {}
       for (const mod of item.modifiers) {
@@ -190,6 +197,7 @@ export default function POSPage() {
   }
 
   const pushToCart = (item: MenuItem, mods: Record<string, string[]>) => {
+    soundEngine.play('cartAdd')
     let extra = 0
     for (const [modId, optIds] of Object.entries(mods)) {
       const mod = item.modifiers?.find(m => m.id === modId)
@@ -245,9 +253,11 @@ export default function POSPage() {
         setStudentCodeInput(res.student.qrToken)
         if (!customerName) setCustomerName(res.student.fullName)
         if (!customerPhone) setCustomerPhone(res.student.phone)
+        soundEngine.play('studentSuccess')
         toast.success(`Student Verified: ${res.student.fullName} (-${res.student.discountPercent}%)`)
       }
     } catch (err: any) {
+      soundEngine.play('error')
       toast.error(err?.response?.data?.error || 'Invalid Student QR code')
     }
   }
@@ -264,9 +274,11 @@ export default function POSPage() {
         setStudentPass(null)
         setManualDiscount(0)
         setPromoCodeInput(code)
+        soundEngine.play('studentSuccess')
         toast.success(`Offer ${code} applied!`)
       }
     } catch (err: any) {
+      soundEngine.play('error')
       toast.error(err?.response?.data?.error || 'Offer code invalid or minimum not met')
     }
   }
@@ -308,6 +320,7 @@ export default function POSPage() {
     : 0
 
   const handleKeypadPress = (val: string) => {
+    soundEngine.play('tap')
     if (val === 'C') { setCashInput(''); return }
     if (val === 'BS') { setCashInput(prev => prev.slice(0, -1)); return }
     if (val === '.' && cashInput.includes('.')) return
@@ -323,6 +336,7 @@ export default function POSPage() {
           paymentMethod,
         })
         toast.success(`Table Tab #${updated.orderNumber} paid (${paymentMethod})!`)
+        soundEngine.play('cashRegister')
         setCompletedOrder(updated)
         setSettlingExistingOrder(null)
         setShowPayment(false)
@@ -338,11 +352,13 @@ export default function POSPage() {
 
     if (!cart.length) return
     if (orderType === 'DINE_IN' && !selectedTableId) {
+      soundEngine.play('error')
       toast.error('Select a table on the Floor Map first')
       setWorkspaceTab('floor')
       return
     }
     if (!payLater && paymentMethod === 'CASH' && parsedCash > 0 && parsedCash < total && !addToExisting) {
+      soundEngine.play('error')
       toast.error('Cash tendered is less than total')
       return
     }
@@ -378,6 +394,7 @@ export default function POSPage() {
         toast.success(`Order #${order.orderNumber} fired to Kitchen!`)
       }
 
+      soundEngine.play(payLater || addToExisting ? 'orderPlaced' : 'cashRegister')
       setCompletedOrder(order)
       setCart([])
       setStudentPass(null)
@@ -458,6 +475,7 @@ export default function POSPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            <SoundToggleButton compact />
             <span
               className={`hidden sm:inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-bold border ${
                 socketConnected

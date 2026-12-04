@@ -1,6 +1,8 @@
 import { useState, useEffect } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { getSocket, joinBusinessRoom, joinOrderRoom } from '../services/socket'
+import { soundEngine } from '../services/soundEngine'
+import SoundToggleButton from '../components/ui/SoundToggleButton'
 import { resolveOrderItemModifierNames } from '../components/BrandedReceiptModal'
 import { Order } from '../types'
 import {
@@ -49,6 +51,9 @@ export default function OrderTrackingPage() {
       if (updatedOrder.orderNumber.toString() === orderNumber) {
         setOrder(prev => {
           if (prev && prev.status !== updatedOrder.status) {
+            if (updatedOrder.status === 'PREPARING') soundEngine.play('kitchenStartPrep')
+            else if (updatedOrder.status === 'READY') soundEngine.play('kitchenReady')
+            else if (updatedOrder.status === 'DELIVERED') soundEngine.play('orderPlaced')
             const statusText: Record<string, string> = {
               PREPARING: 'Flame Kitchen has started grilling your order!',
               READY: 'Your Flame order is READY!',
@@ -136,9 +141,12 @@ export default function OrderTrackingPage() {
             <img src="/images/flame-logo.png" alt="Flame" className="w-8 h-8 object-contain" />
             <span className="font-black text-sm sm:text-base">Live Flame Tracker</span>
           </div>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
-            <Radio size={11} className="animate-pulse" /> LIVE
-          </span>
+          <div className="flex items-center gap-2">
+            <SoundToggleButton compact />
+            <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold">
+              <Radio size={11} className="animate-pulse" /> LIVE
+            </span>
+          </div>
         </div>
       </header>
 
@@ -252,6 +260,7 @@ export default function OrderTrackingPage() {
                       body: JSON.stringify({ tableId: order.tableId, businessId: order.businessId }),
                     })
                     toast.success('Waiter notified!')
+                    soundEngine.play('waiterBell')
                   } catch {
                     toast.error('Could not notify waiter')
                   }

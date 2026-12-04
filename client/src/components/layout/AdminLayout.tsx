@@ -8,6 +8,8 @@ import {
 import { useState, useEffect } from 'react'
 import { getSocket } from '../../services/socket'
 import LanguageSwitcher from '../ui/LanguageSwitcher'
+import SoundToggleButton from '../ui/SoundToggleButton'
+import { soundEngine } from '../../services/soundEngine'
 import toast from 'react-hot-toast'
 import { useTranslation } from 'react-i18next'
 
@@ -42,12 +44,13 @@ export default function AdminLayout() {
     if (business?.id) socket.emit('join:business', business.id)
 
     const handleWaiterCall = (data: any) => {
+      soundEngine.play('waiterBell')
       toast.custom(() => (
         <div className="bg-amber-600 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 min-w-[280px] border border-amber-500/30">
           <Bell className="w-5 h-5 shrink-0" />
           <div>
-            <p className="font-semibold">{t('waiter:called')}</p>
-            <p className="text-sm opacity-80">{t('consumer.table')} {data.tableNumber}</p>
+            <p className="font-semibold">Waiter Call</p>
+            <p className="text-sm opacity-80">Table {data.tableNumber}</p>
           </div>
         </div>
       ), { duration: 8000 })
@@ -55,25 +58,32 @@ export default function AdminLayout() {
     }
 
     const handleNewOrder = (order: any) => {
+      soundEngine.play('kitchenNewOrder')
       toast.custom(() => (
         <div className="bg-emerald-600 text-white px-4 py-3 rounded-xl shadow-lg flex items-center gap-3 min-w-[280px] border border-emerald-500/30">
           <ShoppingBag className="w-5 h-5 shrink-0" />
           <div>
-            <p className="font-semibold">{t('orders.title')}</p>
-            <p className="text-sm opacity-80">#{order.orderNumber} â€” {order.total?.toFixed(2)} {t('currency')}</p>
+            <p className="font-semibold">New Order #{order.orderNumber}</p>
+            <p className="text-sm opacity-80">Total: £{order.total?.toFixed(2)}</p>
           </div>
         </div>
       ), { duration: 5000 })
     }
 
+    const handleOrderStatus = (order: any) => {
+      if (order?.status === 'READY') soundEngine.play('kitchenReady')
+    }
+
     socket.on('waiter:called', handleWaiterCall)
     socket.on('order:new', handleNewOrder)
+    socket.on('order:statusUpdate', handleOrderStatus)
 
     return () => {
       socket.off('waiter:called', handleWaiterCall)
       socket.off('order:new', handleNewOrder)
+      socket.off('order:statusUpdate', handleOrderStatus)
     }
-  }, [])
+  }, [business?.id])
 
   const handleLogout = async () => {
     await logout()
@@ -98,17 +108,20 @@ export default function AdminLayout() {
             <img src="/images/flame-logo.png" alt="Flame" className="w-8 h-8 object-contain" />
             <span className="font-black text-sm text-surface-50">{business?.name || 'Flame Kebab House'}</span>
           </div>
-          <button
-            onClick={() => setNotifications([])}
-            className="relative p-2 hover:bg-surface-700 rounded-xl text-surface-200"
-          >
-            <Bell size={18} />
-            {notifications.length > 0 && (
-              <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[9px] rounded-full flex items-center justify-center font-bold ring-2 ring-surface-900">
-                {notifications.length > 9 ? '9+' : notifications.length}
-              </span>
-            )}
-          </button>
+          <div className="flex items-center gap-1.5">
+            <SoundToggleButton compact />
+            <button
+              onClick={() => setNotifications([])}
+              className="relative p-2 hover:bg-surface-700 rounded-xl text-surface-200"
+            >
+              <Bell size={18} />
+              {notifications.length > 0 && (
+                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[9px] rounded-full flex items-center justify-center font-bold ring-2 ring-surface-900">
+                  {notifications.length > 9 ? '9+' : notifications.length}
+                </span>
+              )}
+            </button>
+          </div>
         </div>
       </header>
 
@@ -183,6 +196,7 @@ export default function AdminLayout() {
 
           {/* Sidebar footer */}
           <div className="p-3 border-t border-surface-700/50 space-y-2">
+            <SoundToggleButton className="w-full justify-center" />
             <LanguageSwitcher compact />
             <button
               onClick={handleLogout}

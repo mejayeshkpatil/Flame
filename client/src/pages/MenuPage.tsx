@@ -3,6 +3,8 @@ import { useSearchParams, useNavigate } from 'react-router-dom'
 import { useTranslation } from '../i18n/useTranslation'
 import { api } from '../services/api'
 import { getSocket, joinBusinessRoom } from '../services/socket'
+import { soundEngine } from '../services/soundEngine'
+import SoundToggleButton from '../components/ui/SoundToggleButton'
 import { useCart } from '../store/CartContext'
 import { useNetworkStatus } from '../hooks/useNetworkStatus'
 import { MenuCategory, MenuItem } from '../types'
@@ -124,8 +126,10 @@ export default function MenuPage() {
 
   const handleAddToCart = (item: MenuItem) => {
     if (item.modifiers && item.modifiers.length > 0) {
+      soundEngine.play('tap')
       openModifierModal(item)
     } else {
+      soundEngine.play('cartAdd')
       addItem(item)
       toast.success(`Added ${pick(item.name, item.nameAr)}`)
     }
@@ -154,6 +158,7 @@ export default function MenuPage() {
         return
       }
     }
+    soundEngine.play('cartAdd')
     addItem(selectedItem, 1, itemModifiers, itemNotes)
     toast.success(`Added ${pick(selectedItem.name, selectedItem.nameAr)}`)
     setSelectedItem(null)
@@ -207,6 +212,7 @@ export default function MenuPage() {
             </div>
 
             <div className="flex items-center gap-2">
+              <SoundToggleButton compact />
               <button
                 onClick={() => navigate(`/offers${businessId ? `?businessId=${businessId}` : ''}`)}
                 className="hidden sm:flex px-3 py-2 rounded-xl bg-black/25 hover:bg-black/40 text-xs font-bold items-center gap-1"

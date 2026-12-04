@@ -3,6 +3,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { QRCodeSVG } from 'qrcode.react'
 import { api } from '../services/api'
 import { getSocket, joinBusinessRoom } from '../services/socket'
+import { soundEngine } from '../services/soundEngine'
+import SoundToggleButton from '../components/ui/SoundToggleButton'
 import { Business, MenuCategory, MenuItem, Offer } from '../types'
 import { useCart } from '../store/CartContext'
 import {
@@ -182,8 +184,10 @@ export default function ConsumerHomePage() {
 
   const handleQuickAddOrCustomize = (item: MenuItem) => {
     if (item.modifiers && item.modifiers.length > 0) {
+      soundEngine.play('tap')
       openCustomizer(item)
     } else {
+      soundEngine.play('cartAdd')
       addItem(item)
       toast.success(`Added ${item.name} to order!`)
     }
@@ -212,6 +216,7 @@ export default function ConsumerHomePage() {
         return
       }
     }
+    soundEngine.play('cartAdd')
     addItem(customizingItem, 1, selectedMods, itemNotes)
     toast.success(`Added customized ${customizingItem.name}!`)
     setCustomizingItem(null)
@@ -224,6 +229,7 @@ export default function ConsumerHomePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tableId, businessId, message: 'Customer requested waiter assistance' }),
       })
+      soundEngine.play('waiterBell')
       toast.success('Waiter notified!')
     } catch {
       toast.error('Could not reach waiter')
@@ -239,9 +245,11 @@ export default function ConsumerHomePage() {
         setAppliedOffer(res.offer)
         setStudentPass(null)
         setPromoCodeInput(code)
+        soundEngine.play('studentSuccess')
         toast.success(`Offer ${code} active!`)
       }
     } catch (err: any) {
+      soundEngine.play('error')
       toast.error(err?.response?.data?.error || 'Offer code invalid or minimum spend not met')
     }
   }
@@ -254,9 +262,11 @@ export default function ConsumerHomePage() {
         setStudentPass(res.student)
         setAppliedOffer(null)
         setStudentInput(res.student.qrToken)
+        soundEngine.play('studentSuccess')
         toast.success(`Student Pass Active (-${res.student.discountPercent}%)`)
       }
     } catch (err: any) {
+      soundEngine.play('error')
       toast.error(err?.response?.data?.error || 'Invalid Student QR code')
     }
   }
@@ -294,6 +304,7 @@ export default function ConsumerHomePage() {
       clearCart()
       setAppliedOffer(null)
       setCartDrawerOpen(false)
+      soundEngine.play('orderPlaced')
       toast.success(`Order #${order.orderNumber} fired to Flame Kitchen!`)
       navigate(`/order/${order.orderNumber}?businessId=${businessId}`)
     } catch (err: any) {
@@ -349,6 +360,7 @@ export default function ConsumerHomePage() {
           </nav>
 
           <div className="flex items-center gap-2">
+            <SoundToggleButton compact />
             <button
               onClick={() => navigate(`/offers${businessId ? `?businessId=${businessId}` : ''}`)}
               className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/35 text-amber-300 text-xs font-bold transition-all"
