@@ -86,7 +86,7 @@ export default function CartPage() {
   }
 
   const currencyRaw = publicBusiness?.currency || business?.currency || 'GBP'
-  const currencyLabel = currencyRaw === 'GBP' ? '£' : currencyRaw === 'USD' ? '$' : currencyRaw
+  const currencyLabel = currencyRaw === 'GBP' ? 'Â£' : currencyRaw === 'USD' ? '$' : currencyRaw
   const taxRate = publicBusiness?.taxRate ?? business?.taxRate ?? 0
   const serviceChargeRate = publicBusiness?.serviceChargeRate ?? business?.serviceChargeRate ?? 0
 
@@ -161,7 +161,7 @@ export default function CartPage() {
   if (items.length === 0) {
     return (
       <div className="min-h-screen bg-zinc-950 text-white flex flex-col items-center justify-center p-6 text-center" dir="ltr">
-        <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-20 h-20 rounded-full mb-5" />
+        <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-20 h-20 object-contain mb-5" />
         <div className="w-16 h-16 rounded-3xl bg-zinc-900 border border-zinc-800 flex items-center justify-center mb-5">
           <ShoppingBag className="w-8 h-8 text-orange-400" />
         </div>
@@ -199,11 +199,11 @@ export default function CartPage() {
             >
               <ArrowLeft className="w-5 h-5 text-zinc-200" />
             </button>
-            <img src="/images/flame-logo.png" alt="Flame" className="w-9 h-9 rounded-full hidden sm:block" />
+            <img src="/images/flame-logo.png" alt="Flame" className="w-9 h-9 object-contain hidden sm:block" />
             <div>
               <h1 className="font-black text-base sm:text-lg leading-none">Your Flame Order</h1>
               <p className="text-xs text-orange-400 mt-0.5">
-                {items.reduce((s, i) => s + i.quantity, 0)} items · 11 Wind Street, Swansea
+                {items.reduce((s, i) => s + i.quantity, 0)} items Â· 11 Wind Street, Swansea
               </p>
             </div>
           </div>
@@ -328,7 +328,7 @@ export default function CartPage() {
                         const opt = mod?.options?.find(o => o.id === optId)
                         return (
                           <span key={`${modId}-${optId}`} className="text-[11px] px-2.5 py-0.5 bg-orange-500/15 border border-orange-500/25 text-orange-300 rounded-lg font-medium">
-                            {opt ? `${opt.name}${opt.price > 0 ? ` (+£${opt.price.toFixed(2)})` : ''}` : optId}
+                            {opt ? `${opt.name}${opt.price > 0 ? ` (+Â£${opt.price.toFixed(2)})` : ''}` : optId}
                           </span>
                         )
                       })
@@ -382,7 +382,7 @@ export default function CartPage() {
               <div className="flex items-center justify-between rounded-2xl bg-orange-500/15 border border-orange-500/40 px-3.5 py-2.5">
                 <div>
                   <p className="text-sm font-bold text-white">{appliedOffer.title}</p>
-                  <p className="text-xs text-orange-300 font-mono">{appliedOffer.promoCode} (-£{discountAmount.toFixed(2)})</p>
+                  <p className="text-xs text-orange-300 font-mono">{appliedOffer.promoCode} (-Â£{discountAmount.toFixed(2)})</p>
                 </div>
                 <button
                   type="button"
@@ -526,7 +526,7 @@ export default function CartPage() {
         {!isOnline && (
           <div className="flex items-center gap-2 mb-2 text-xs text-red-300 bg-red-500/15 px-3 py-2 rounded-xl border border-red-500/30">
             <WifiOff className="w-4 h-4 shrink-0" />
-            Offline — order will sync when reconnected
+            Offline â€” order will sync when reconnected
           </div>
         )}
         <button

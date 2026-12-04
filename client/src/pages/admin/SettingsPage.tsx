@@ -16,9 +16,9 @@ export default function SettingsPage() {
     const form = new FormData(e.currentTarget)
     const data = {
       name: form.get('name'),
-      nameAr: form.get('nameAr'),
-      taxRate: parseFloat(form.get('taxRate') as string) || 15,
-      serviceChargeRate: parseFloat(form.get('serviceChargeRate') as string) || 10,
+      nameAr: form.get('name'),
+      taxRate: parseFloat(form.get('taxRate') as string) || 0,
+      serviceChargeRate: parseFloat(form.get('serviceChargeRate') as string) || 0,
       currency: form.get('currency'),
       wifiDuration: parseInt(form.get('wifiDuration') as string) || 120,
       wifiVoucherEnabled: form.get('wifiVoucherEnabled') === 'on',
@@ -39,55 +39,50 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="max-w-2xl space-y-6">
-      <div>
-        <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
-        <p className="text-gray-500">{t('settings.subtitle')}</p>
+    <div className="max-w-2xl space-y-6 text-white">
+      <div className="flex items-center gap-3">
+        <img src="/images/flame-logo.png" alt="Flame" className="w-12 h-12 object-contain" />
+        <div>
+          <h1 className="text-2xl font-bold">{t('settings.title')}</h1>
+          <p className="text-zinc-400 text-sm">{t('settings.subtitle')}</p>
+        </div>
       </div>
 
       <form onSubmit={handleSave} className="space-y-6">
         {/* Business Info */}
-        <div className="card">
-          <h2 className="font-bold mb-4">{t('settings.business_info')}</h2>
-          <div className="grid grid-cols-2 gap-4">
-            <div>
-              <label className="block text-sm font-medium mb-1">Name (Arabic)</label>
-              <input name="nameAr" defaultValue={business?.nameAr || ''} className="input-field" />
-            </div>
-            <div>
-              <label className="block text-sm font-medium mb-1">Name (English)</label>
-              <input name="name" defaultValue={business?.name || ''} className="input-field" />
-            </div>
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+          <h2 className="font-bold mb-4 text-white">{t('settings.business_info')}</h2>
+          <div>
+            <label className="block text-sm font-medium mb-1 text-zinc-300">Restaurant Name</label>
+            <input name="name" defaultValue={business?.name || 'Flame Kebab House'} className="input-field" />
           </div>
         </div>
 
         {/* Financial */}
-        <div className="card">
-          <h2 className="font-bold mb-4">{t('settings.financial')}</h2>
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
+          <h2 className="font-bold mb-4 text-white">{t('settings.financial')}</h2>
           <div className="grid grid-cols-3 gap-4">
             <div>
-              <label className="block text-sm font-medium mb-1">{t('settings.tax_rate')}</label>
-              <input name="taxRate" type="number" step="0.1" defaultValue={business?.taxRate || 15} className="input-field" />
+              <label className="block text-sm font-medium mb-1 text-zinc-300">{t('settings.tax_rate')}</label>
+              <input name="taxRate" type="number" step="0.1" defaultValue={business?.taxRate ?? 0} className="input-field" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">{t('settings.service_charge')}</label>
-              <input name="serviceChargeRate" type="number" step="0.1" defaultValue={business?.serviceChargeRate || 10} className="input-field" />
+              <label className="block text-sm font-medium mb-1 text-zinc-300">{t('settings.service_charge')}</label>
+              <input name="serviceChargeRate" type="number" step="0.1" defaultValue={business?.serviceChargeRate ?? 0} className="input-field" />
             </div>
             <div>
-              <label className="block text-sm font-medium mb-1">{t('settings.currency')}</label>
-              <select name="currency" defaultValue={business?.currency || 'USD'} className="input-field">
+              <label className="block text-sm font-medium mb-1 text-zinc-300">{t('settings.currency')}</label>
+              <select name="currency" defaultValue={business?.currency || 'GBP'} className="input-field">
+                <option value="GBP">GBP (£)</option>
                 <option value="USD">USD ($)</option>
-                <option value="DZD">DZD</option>
-                <option value="SAR">SAR</option>
-                <option value="AED">AED</option>
-                <option value="EGP">EGP</option>
+                <option value="EUR">EUR (€)</option>
               </select>
             </div>
           </div>
         </div>
 
         {/* WiFi */}
-        <div className="card">
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
           <h2 className="font-bold mb-4">{t('settings.wifi')}</h2>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
@@ -104,7 +99,7 @@ export default function SettingsPage() {
         </div>
 
         {/* System */}
-        <div className="card">
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
           <h2 className="font-bold mb-4">{t('settings.system')}</h2>
           <div className="space-y-3">
             <label className="flex items-center gap-3">
@@ -119,7 +114,7 @@ export default function SettingsPage() {
         </div>
 
         {/* Student Membership Program */}
-        <div className="card">
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
           <h2 className="font-bold mb-4">Student Membership QR Program</h2>
           <div className="space-y-4">
             <label className="flex items-center gap-3">
@@ -134,10 +129,10 @@ export default function SettingsPage() {
         </div>
 
         {/* Business Info - Public */}
-        <div className="card">
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
           <h2 className="font-bold mb-4">{t('settings.business_info')}</h2>
-          <p className="text-sm text-gray-500 mb-3">{t('settings.business_public_desc')}</p>
-          <div className="bg-gray-50 rounded-xl p-4 space-y-3">
+          <p className="text-sm text-zinc-400 mb-3">{t('settings.business_public_desc')}</p>
+          <div className="bg-zinc-950 border border-zinc-800 rounded-xl p-4 space-y-3">
             <div>
               <span className="text-xs text-gray-400">{t('settings.customer_menu_link')}</span>
               <div className="flex gap-2 mt-1">
@@ -156,11 +151,11 @@ export default function SettingsPage() {
         </div>
 
         {/* Admin Info */}
-        <div className="card">
+        <div className="bg-zinc-900 border border-zinc-800 rounded-2xl p-5">
           <h2 className="font-bold mb-4">{t('settings.admin_info')}</h2>
-          <p className="text-sm text-gray-500">{t('settings.manager')}: {user?.name} ({user?.email})</p>
-          <p className="text-sm text-gray-500">{t('settings.business_id')}: <span dir="ltr" className="font-mono text-xs">{business?.id}</span></p>
-          <button onClick={() => { navigator.clipboard.writeText(business?.id || ''); toast.success(t('copied')) }} className="mt-2 text-xs px-3 py-1.5 bg-gray-100 rounded-lg hover:bg-gray-200">{t('copy')}</button>
+          <p className="text-sm text-zinc-400">{t('settings.manager')}: {user?.name} ({user?.email})</p>
+          <p className="text-sm text-zinc-400">{t('settings.business_id')}: <span dir="ltr" className="font-mono text-xs">{business?.id}</span></p>
+          <button type="button" onClick={() => { navigator.clipboard.writeText(business?.id || ''); toast.success(t('copied')) }} className="mt-2 text-xs px-3 py-1.5 bg-zinc-800 text-zinc-200 rounded-lg hover:bg-zinc-700">{t('copy')}</button>
         </div>
 
         <button type="submit" disabled={loading} className="btn-primary flex items-center justify-center gap-2">

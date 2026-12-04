@@ -196,12 +196,12 @@ export default function MenuPage() {
               <img
                 src="/images/flame-logo.png"
                 alt="Flame Kebab House"
-                className="w-10 h-10 rounded-full object-cover hidden sm:block"
+                className="w-10 h-10 object-contain hidden sm:block"
               />
               <div>
                 <h1 className="font-black text-lg sm:text-xl leading-none">{businessName}</h1>
                 <p className="text-xs text-white/85 mt-0.5">
-                  {tableNumber ? `Table ${tableNumber} · Dine-In` : '11 Wind Street, Swansea · Freshly Grilled'}
+                  {tableNumber ? `Table ${tableNumber} Â· Dine-In` : '11 Wind Street, Swansea Â· Freshly Grilled'}
                 </p>
               </div>
             </div>
@@ -223,7 +223,7 @@ export default function MenuPage() {
                 </button>
               ) : (
                 <span className="px-3 py-1.5 rounded-xl bg-emerald-500/25 border border-emerald-300/40 text-xs font-bold">
-                  🎓 -{studentPass.discountPercent}% Active
+                  ðŸŽ“ -{studentPass.discountPercent}% Active
                 </span>
               )}
 
@@ -253,7 +253,7 @@ export default function MenuPage() {
                 className="relative px-3.5 py-2 rounded-xl bg-zinc-950 text-white font-bold text-sm flex items-center gap-2 shadow-lg"
               >
                 <ShoppingBag size={17} className="text-orange-400" />
-                <span>£{subtotal.toFixed(2)}</span>
+                <span>Â£{subtotal.toFixed(2)}</span>
                 {itemCount > 0 && (
                   <span className="w-5 h-5 rounded-full bg-orange-500 text-white text-[10px] font-black flex items-center justify-center">
                     {itemCount}
@@ -326,7 +326,7 @@ export default function MenuPage() {
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="font-bold text-base text-white leading-snug">{pick(item.name, item.nameAr)}</h3>
                     <span className="font-black text-base text-amber-400 shrink-0">
-                      £{(item.discountPrice || item.price).toFixed(2)}
+                      Â£{(item.discountPrice || item.price).toFixed(2)}
                     </span>
                   </div>
                   {pick(item.description, item.descriptionAr) && (
@@ -374,7 +374,7 @@ export default function MenuPage() {
               <div>
                 <h2 className="text-xl font-black text-white">{pick(selectedItem.name, selectedItem.nameAr)}</h2>
                 <p className="text-sm text-amber-400 font-bold mt-0.5">
-                  £{getModalPrice().toFixed(2)}
+                  Â£{getModalPrice().toFixed(2)}
                 </p>
               </div>
               <button
@@ -420,7 +420,7 @@ export default function MenuPage() {
                         >
                           <span>{pick(opt.name, opt.nameAr)}</span>
                           {opt.price > 0 && (
-                            <span className="text-xs font-bold text-amber-400">+£{opt.price.toFixed(2)}</span>
+                            <span className="text-xs font-bold text-amber-400">+Â£{opt.price.toFixed(2)}</span>
                           )}
                         </button>
                       )
@@ -446,7 +446,7 @@ export default function MenuPage() {
               className="mt-6 w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 text-white font-black text-base flex items-center justify-center gap-2 shadow-xl"
             >
               <ShoppingBag size={18} />
-              Add to Order — £{getModalPrice().toFixed(2)}
+              Add to Order â€” Â£{getModalPrice().toFixed(2)}
             </button>
           </div>
         </div>
@@ -465,7 +465,7 @@ export default function MenuPage() {
                 <span>View Order ({itemCount} items)</span>
               </div>
               <span className="bg-black/25 px-3.5 py-1 rounded-xl text-sm">
-                £{subtotal.toFixed(2)}
+                Â£{subtotal.toFixed(2)}
               </span>
             </button>
           </div>

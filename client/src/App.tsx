@@ -47,9 +47,7 @@ function ProtectedRoute({ children, roles }: { children: React.ReactNode; roles?
 function LoadingSpinner() {
   return (
     <div className="flex flex-col items-center gap-3 min-h-screen justify-center bg-zinc-950 text-white">
-      <div className="w-14 h-14 rounded-full bg-orange-500/15 border border-orange-500/40 flex items-center justify-center animate-pulse">
-        <Flame className="w-7 h-7 text-orange-400" />
-      </div>
+      <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-20 h-20 object-contain animate-pulse" />
       <p className="text-zinc-400 text-sm font-semibold">Loading Flame Kebab House...</p>
     </div>
   )

@@ -6,8 +6,8 @@ import { getSocket, joinBusinessRoom } from '../services/socket'
 import { Business, MenuCategory, MenuItem, Offer } from '../types'
 import { useCart } from '../store/CartContext'
 import {
-  Flame, ShoppingBag, Bell, Clock, ChefHat, MapPin, Star,
-  GraduationCap, CreditCard, Phone, ArrowRight, Sparkles, UtensilsCrossed,
+  Flame, ShoppingBag, Bell, Clock, MapPin, Star,
+  GraduationCap, Phone, ArrowRight, Sparkles, UtensilsCrossed,
   Tag, Copy, Search, Plus, Minus, Trash2, X, ShieldCheck, ChevronDown,
   Store, Package, Truck, Receipt, QrCode, ExternalLink, Timer,
 } from 'lucide-react'
@@ -28,15 +28,15 @@ const CATEGORY_PHOTOS: Record<string, string> = {
 }
 
 const OPENING_HOURS = [
-  { day: 'Mon, Tue, Thu, Sun', hours: '8:00 PM – 3:20 AM' },
-  { day: 'Wednesday & Friday', hours: '7:00 PM – 3:20 AM' },
-  { day: 'Saturday Late Night', hours: '6:00 PM – 3:50 AM' },
+  { day: 'Mon, Tue, Thu, Sun', hours: '8:00 PM â€“ 3:20 AM' },
+  { day: 'Wednesday & Friday', hours: '7:00 PM â€“ 3:20 AM' },
+  { day: 'Saturday Late Night', hours: '6:00 PM â€“ 3:50 AM' },
 ]
 
 const AEO_FAQS = [
   {
     q: 'Where is Flame Kebab House located in Swansea and when are you open?',
-    a: 'Flame Kebab House is located at 11 Wind Street, Swansea SA1 1DP right in the heart of Swansea city centre. We open evenings until late: 8:00 PM – 3:20 AM (Mon, Tue, Thu, Sun), 7:00 PM – 3:20 AM (Wed & Fri), and 6:00 PM – 3:50 AM on Saturdays.',
+    a: 'Flame Kebab House is located at 11 Wind Street, Swansea SA1 1DP right in the heart of Swansea city centre. We open evenings until late: 8:00 PM â€“ 3:20 AM (Mon, Tue, Thu, Sun), 7:00 PM â€“ 3:20 AM (Wed & Fri), and 6:00 PM â€“ 3:50 AM on Saturdays.',
   },
   {
     q: 'Is all the food at Flame Kebab House 100% Halal?',
@@ -102,7 +102,6 @@ export default function ConsumerHomePage() {
   const [appliedOffer, setAppliedOffer] = useState<Offer | null>(null)
   const [studentInput, setStudentInput] = useState('')
   const [placingOrder, setPlacingOrder] = useState(false)
-  const [trackInput, setTrackInput] = useState('')
   const [openFaqIdx, setOpenFaqIdx] = useState<number | null>(0)
 
   useEffect(() => {
@@ -329,7 +328,7 @@ export default function ConsumerHomePage() {
             <img
               src="/images/flame-logo.png"
               alt="Flame Kebab House Logo"
-              className="w-11 h-11 rounded-full object-cover shadow-lg shadow-orange-500/20"
+              className="w-11 h-11 object-contain shadow-lg shadow-orange-500/20"
             />
             <div>
               <span className="font-black text-base sm:text-lg tracking-tight text-white block leading-none">
@@ -344,11 +343,9 @@ export default function ConsumerHomePage() {
           <nav className="hidden lg:flex items-center gap-6 text-xs font-bold text-zinc-300">
             <a href="#menu-explorer" className="hover:text-orange-400 transition-colors">Menu</a>
             <a href="#offers-section" className="hover:text-orange-400 transition-colors">Offers</a>
-            <a href="#about-wind-street" className="hover:text-orange-400 transition-colors">Hours & Location</a>
+            <a href="#about-wind-street" className="hover:text-orange-400 transition-colors">Hours &amp; Location</a>
             <a href="#faq-section" className="hover:text-orange-400 transition-colors">FAQ</a>
             <button onClick={() => navigate('/student-pass')} className="hover:text-amber-300 transition-colors">Student 15%</button>
-            <button onClick={() => navigate('/admin/pos')} className="hover:text-orange-400 transition-colors">POS</button>
-            <button onClick={() => navigate('/kitchen')} className="hover:text-orange-400 transition-colors">Kitchen</button>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -363,7 +360,7 @@ export default function ConsumerHomePage() {
               className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:brightness-110 text-white text-xs sm:text-sm font-black shadow-lg shadow-orange-600/25 transition-all active:scale-95 flex items-center gap-1.5"
             >
               <ShoppingBag size={16} />
-              <span>{itemCount > 0 ? `Basket (${itemCount}) · £${drawerTotal.toFixed(2)}` : 'Order Now'}</span>
+              <span>{itemCount > 0 ? `Basket (${itemCount}) Â· Â£${drawerTotal.toFixed(2)}` : 'Order Now'}</span>
             </button>
           </div>
         </div>
@@ -387,7 +384,7 @@ export default function ConsumerHomePage() {
             <div className="inline-flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-red-600/25 border border-red-500/45 text-red-200 text-xs font-black tracking-wide">
                 <Flame size={14} className="text-orange-400 animate-pulse" />
-                SWANSEA'S LATE-NIGHT FLAME GRILL · 100% HALAL
+                SWANSEA'S LATE-NIGHT FLAME GRILL Â· 100% HALAL
               </span>
               {tableNumber && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
@@ -405,7 +402,7 @@ export default function ConsumerHomePage() {
             </h1>
 
             <p className="text-zinc-300 text-base sm:text-lg max-w-2xl leading-relaxed">
-              Freshly carved lamb &amp; chicken doner, oak-charred shish platters, smashed beef burgers, stone-baked Stuffed Crust pizzas, and Swansea&apos;s iconic Classy Loaded Boxes — grilled fresh to order on Wind Street until 3:50 AM.
+              Freshly carved lamb &amp; chicken doner, oak-charred shish platters, smashed beef burgers, stone-baked Stuffed Crust pizzas, and Swansea&apos;s iconic Classy Loaded Boxes â€” grilled fresh to order on Wind Street until 3:50 AM.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-1">
@@ -459,7 +456,7 @@ export default function ConsumerHomePage() {
               <img
                 src="/images/flame-logo.png"
                 alt="Flame Crest"
-                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full absolute top-4 right-4 shadow-xl"
+                className="w-16 h-16 sm:w-20 sm:h-20 object-contain absolute top-4 right-4 shadow-xl"
               />
               <div className="absolute bottom-5 left-5 right-5 flex items-end justify-between gap-3">
                 <div>
@@ -467,7 +464,7 @@ export default function ConsumerHomePage() {
                     Wind St Best Seller
                   </span>
                   <h2 className="text-2xl font-black text-white mt-2">Classy Loaded Boxes</h2>
-                  <p className="text-xs text-zinc-300">Smash Burgers · Doner · Hot Wings · Addon Stuffings</p>
+                  <p className="text-xs text-zinc-300">Smash Burgers Â· Doner Â· Hot Wings Â· Addon Stuffings</p>
                 </div>
                 <a
                   href="#menu-explorer"
@@ -477,7 +474,7 @@ export default function ConsumerHomePage() {
                   }}
                   className="px-4 py-2.5 rounded-xl bg-white text-zinc-950 font-black text-sm hover:bg-orange-400 hover:text-white transition-colors shrink-0"
                 >
-                  From £13.50
+                  From Â£13.50
                 </a>
               </div>
             </div>
@@ -490,12 +487,12 @@ export default function ConsumerHomePage() {
         <div className="animate-marquee text-xs sm:text-sm font-black tracking-wider uppercase text-white whitespace-nowrap gap-8 flex">
           {[0, 1].map(dup => (
             <div key={dup} className="flex items-center gap-8 px-4">
-              <span>🔥 100% HALAL CHARCOAL GRILL</span>
-              <span>🍕 STUFFED CRUST PIZZAS 9&quot; / 12&quot; / 14&quot;</span>
-              <span>🥙 FRESH ROTISSERIE LAMB &amp; CHICKEN DONER</span>
-              <span>🎓 15% SWANSEA STUDENT QR DISCOUNT</span>
-              <span>🌙 WIND STREET OPEN TIL 3:50 AM</span>
-              <span>📦 FAMOUS CLASSY LOADED BOXES</span>
+              <span>ðŸ”¥ 100% HALAL CHARCOAL GRILL</span>
+              <span>ðŸ• STUFFED CRUST PIZZAS 9&quot; / 12&quot; / 14&quot;</span>
+              <span>ðŸ¥™ FRESH ROTISSERIE LAMB &amp; CHICKEN DONER</span>
+              <span>ðŸŽ“ 15% SWANSEA STUDENT QR DISCOUNT</span>
+              <span>ðŸŒ™ WIND STREET OPEN TIL 3:50 AM</span>
+              <span>ðŸ“¦ FAMOUS CLASSY LOADED BOXES</span>
             </div>
           ))}
         </div>
@@ -557,7 +554,7 @@ export default function ConsumerHomePage() {
                             localStorage.setItem('flame_pending_promo', offer.promoCode!)
                             setPromoCodeInput(offer.promoCode!)
                             if (cartItems.length > 0) handleApplyPromo(offer.promoCode!)
-                            else toast.success(`Saved code ${offer.promoCode} — add items below!`)
+                            else toast.success(`Saved code ${offer.promoCode} â€” add items below!`)
                           }}
                           className="px-2 py-1 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[10px] font-black"
                         >
@@ -682,7 +679,7 @@ export default function ConsumerHomePage() {
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="font-bold text-base text-white">{item.name}</h3>
-                        <span className="font-black text-amber-400 shrink-0">£{(item.discountPrice || item.price).toFixed(2)}</span>
+                        <span className="font-black text-amber-400 shrink-0">Â£{(item.discountPrice || item.price).toFixed(2)}</span>
                       </div>
                       {item.description && (
                         <p className="text-xs text-zinc-400 mt-1 line-clamp-2">{item.description}</p>
@@ -722,7 +719,7 @@ export default function ConsumerHomePage() {
                 <img src={item.image || '/images/cat-loaded-box.jpg'} alt={item.name} className="w-20 h-20 rounded-xl object-cover shrink-0" />
                 <div className="flex-1 min-w-0">
                   <h3 className="font-bold text-sm text-white truncate">{item.name}</h3>
-                  <p className="text-amber-400 font-black text-base mt-0.5">£{(item.discountPrice || item.price).toFixed(2)}</p>
+                  <p className="text-amber-400 font-black text-base mt-0.5">Â£{(item.discountPrice || item.price).toFixed(2)}</p>
                   <button onClick={() => handleQuickAddOrCustomize(item)} className="mt-2 px-3 py-1.5 rounded-lg bg-orange-500/20 text-orange-300 hover:bg-orange-500 hover:text-white text-xs font-bold transition-colors">
                     + Quick Add
                   </button>
@@ -738,7 +735,7 @@ export default function ConsumerHomePage() {
         {/* Hours & Location */}
         <div className="rounded-3xl bg-zinc-900 border border-zinc-800 p-6 space-y-4">
           <div className="flex items-center gap-2.5">
-            <img src="/images/flame-logo.png" alt="Flame" className="w-10 h-10 rounded-full" />
+            <img src="/images/flame-logo.png" alt="Flame" className="w-10 h-10 object-contain" />
             <div>
               <h2 className="font-black text-lg">Wind Street, Swansea</h2>
               <p className="text-xs text-orange-400">Official Flame Kebab House Store</p>
@@ -756,58 +753,36 @@ export default function ConsumerHomePage() {
             ))}
           </div>
           <div className="flex items-center gap-2 text-xs text-emerald-300 font-semibold">
-            <ShieldCheck size={15} /> 100% Certified Halal · Fresh Daily Dough
+            <ShieldCheck size={15} /> 100% Certified Halal Â· Fresh Daily Dough
           </div>
         </div>
 
-        {/* Live Tracking, Waiter & Staff Quick Links */}
-        <div className="rounded-3xl bg-zinc-900 border border-zinc-800 p-6 flex flex-col justify-between space-y-4">
-          <div className="space-y-4">
-            <h2 className="text-xl font-black">Live Tracking &amp; Table Service</h2>
-            <div className="flex gap-2">
-              <input
-                value={trackInput}
-                onChange={e => setTrackInput(e.target.value)}
-                placeholder="Enter Order # (e.g. 21869)"
-                className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500"
-              />
-              <button
-                onClick={() => trackInput.trim() && navigate(`/order/${trackInput.trim()}?businessId=${businessId}`)}
-                className="px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold flex items-center gap-1"
-              >
-                <Clock size={14} /> Track
-              </button>
+        {/* Student 15% QR Club & Table Service */}
+        <div className="rounded-3xl bg-gradient-to-br from-amber-500/15 via-orange-600/10 to-zinc-900 border border-amber-500/35 p-6 flex flex-col justify-between space-y-4">
+          <div className="space-y-3">
+            <div className="w-12 h-12 rounded-2xl bg-amber-500/20 text-amber-300 flex items-center justify-center">
+              <GraduationCap size={26} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <h2 className="text-xl font-black text-white">Swansea Student 15% Club</h2>
+            <p className="text-sm text-zinc-300 leading-relaxed">
+              Swansea University &amp; UWTSD students save <strong>{business?.studentDiscountPercent ?? 15}% OFF</strong> every Loaded Box, Kebab, Burger &amp; Pizza â€” claim your personal QR pass in 10 seconds!
+            </p>
+          </div>
+          <div className="space-y-2 pt-2">
+            <button
+              onClick={() => navigate(`/student-pass${businessId ? `?businessId=${businessId}` : ''}`)}
+              className="w-full py-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-zinc-950 font-black text-sm flex items-center justify-center gap-2 transition-all active:scale-95"
+            >
+              <GraduationCap size={17} /> Claim My 15% Student QR
+            </button>
+            {tableId && (
               <button
                 onClick={handleCallWaiter}
-                className="p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-zinc-800 flex flex-col items-center gap-1.5 transition-all"
+                className="w-full py-2.5 rounded-xl bg-zinc-900 hover:bg-zinc-800 border border-zinc-700 text-orange-300 text-xs font-bold flex items-center justify-center gap-1.5"
               >
-                <Bell size={20} className="text-orange-400" />
-                <span className="text-xs font-bold">Call Waiter</span>
+                <Bell size={14} /> Need a Server? Call Waiter
               </button>
-              <button
-                onClick={() => navigate(`/student-pass${businessId ? `?businessId=${businessId}` : ''}`)}
-                className="p-3.5 rounded-2xl bg-zinc-950 hover:bg-zinc-800 border border-amber-500/30 flex flex-col items-center gap-1.5 transition-all"
-              >
-                <GraduationCap size={20} className="text-amber-400" />
-                <span className="text-xs font-bold text-amber-300">Student 15% QR</span>
-              </button>
-            </div>
-          </div>
-          <div className="flex gap-2 pt-3 border-t border-zinc-800">
-            <button
-              onClick={() => navigate('/admin/pos')}
-              className="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 flex items-center justify-center gap-1.5"
-            >
-              <CreditCard size={14} className="text-orange-400" /> Touch POS
-            </button>
-            <button
-              onClick={() => navigate('/kitchen')}
-              className="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 flex items-center justify-center gap-1.5"
-            >
-              <ChefHat size={14} className="text-orange-400" /> Kitchen KDS
-            </button>
+            )}
           </div>
         </div>
 
@@ -822,7 +797,7 @@ export default function ConsumerHomePage() {
                 {[1, 2, 3, 4, 5].map(n => <Star key={n} size={14} fill="currentColor" />)}
               </div>
               <h2 className="font-black text-lg leading-tight">Enjoyed Your Meal?</h2>
-              <p className="text-xs text-zinc-300">Scan the QR or tap below to leave Flame Kebab House Swansea a 5★ review!</p>
+              <p className="text-xs text-zinc-300">Scan the QR or tap below to leave Flame Kebab House Swansea a 5â˜… review!</p>
             </div>
           </div>
           <a
@@ -867,10 +842,10 @@ export default function ConsumerHomePage() {
       <footer className="border-t border-zinc-800 bg-zinc-950 py-10 px-4 sm:px-6 text-xs text-zinc-400">
         <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <img src="/images/flame-logo-emblem.jpg" alt="Flame Emblem" className="h-10 rounded-lg" />
+            <img src="/images/flame-logo.png" alt="Flame Kebab House" className="h-12 w-12 object-contain" />
             <div>
               <p className="font-black text-white">FLAME KEBAB HOUSE SWANSEA</p>
-              <p>11 Wind Street, Swansea SA1 1DP · Tel: 07393 063941</p>
+              <p>11 Wind Street, Swansea SA1 1DP Â· Tel: 07393 063941</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-4 font-semibold">
@@ -878,8 +853,6 @@ export default function ConsumerHomePage() {
             <button onClick={() => navigate('/offers')} className="hover:text-white">Offers</button>
             <button onClick={() => navigate('/student-pass')} className="hover:text-white">Student Pass</button>
             <button onClick={() => navigate('/cart')} className="hover:text-white">Basket</button>
-            <button onClick={() => navigate('/admin/pos')} className="hover:text-white">Staff POS</button>
-            <button onClick={() => navigate('/kitchen')} className="hover:text-white">Kitchen</button>
           </div>
         </div>
       </footer>
@@ -891,7 +864,7 @@ export default function ConsumerHomePage() {
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <h3 className="text-xl font-black text-white">{customizingItem.name}</h3>
-                <p className="text-sm text-amber-400 font-black">£{getCustomPrice().toFixed(2)}</p>
+                <p className="text-sm text-amber-400 font-black">Â£{getCustomPrice().toFixed(2)}</p>
               </div>
               <button onClick={() => setCustomizingItem(null)} className="p-2 rounded-xl bg-zinc-800 text-zinc-300">
                 <X size={18} />
@@ -931,7 +904,7 @@ export default function ConsumerHomePage() {
                           }`}
                         >
                           <span>{opt.name}</span>
-                          {opt.price > 0 && <span className="text-amber-400 font-bold">+£{opt.price.toFixed(2)}</span>}
+                          {opt.price > 0 && <span className="text-amber-400 font-bold">+Â£{opt.price.toFixed(2)}</span>}
                         </button>
                       )
                     })}
@@ -952,7 +925,7 @@ export default function ConsumerHomePage() {
               onClick={confirmCustomItem}
               className="mt-5 w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 text-white font-black text-base shadow-xl"
             >
-              Add to Basket — £{getCustomPrice().toFixed(2)}
+              Add to Basket â€” Â£{getCustomPrice().toFixed(2)}
             </button>
           </div>
         </div>
@@ -964,7 +937,7 @@ export default function ConsumerHomePage() {
           <div className="bg-zinc-900 border-l border-zinc-800 w-full max-w-md h-full flex flex-col justify-between p-5 shadow-2xl">
             <div className="flex items-center justify-between pb-3 border-b border-zinc-800">
               <div className="flex items-center gap-2">
-                <img src="/images/flame-logo.png" alt="Flame" className="w-8 h-8 rounded-full" />
+                <img src="/images/flame-logo.png" alt="Flame" className="w-8 h-8 object-contain" />
                 <h3 className="font-black text-lg">Your Flame Order ({itemCount})</h3>
               </div>
               <button onClick={() => setCartDrawerOpen(false)} className="p-2 rounded-xl bg-zinc-800 text-zinc-300">
@@ -1017,7 +990,7 @@ export default function ConsumerHomePage() {
                     <div key={idx} className="bg-zinc-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-sm truncate">{c.menuItem.name}</p>
-                        <p className="text-xs text-amber-400 font-bold">£{c.totalPrice.toFixed(2)}</p>
+                        <p className="text-xs text-amber-400 font-bold">Â£{c.totalPrice.toFixed(2)}</p>
                       </div>
                       <div className="flex items-center gap-1">
                         <button onClick={() => updateItemQuantity(idx, Math.max(1, c.quantity - 1))} className="w-7 h-7 rounded-lg bg-zinc-800 flex items-center justify-center"><Minus size={12} /></button>
@@ -1059,12 +1032,12 @@ export default function ConsumerHomePage() {
                   {drawerDiscount > 0 && (
                     <div className="flex justify-between text-xs text-emerald-400 font-bold">
                       <span>Discount Applied</span>
-                      <span>-£{drawerDiscount.toFixed(2)}</span>
+                      <span>-Â£{drawerDiscount.toFixed(2)}</span>
                     </div>
                   )}
                   <div className="flex justify-between font-black text-lg">
                     <span>Total</span>
-                    <span className="text-amber-400">£{drawerTotal.toFixed(2)}</span>
+                    <span className="text-amber-400">Â£{drawerTotal.toFixed(2)}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button

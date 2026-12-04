@@ -57,7 +57,7 @@ export default function OffersPage() {
       <header className="sticky top-0 z-40 bg-zinc-950/90 backdrop-blur-xl border-b border-red-900/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
-            <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-10 h-10 rounded-full" />
+            <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-10 h-10 object-contain" />
             <div>
               <span className="font-black text-base tracking-tight block leading-none">FLAME KEBAB HOUSE</span>
               <span className="text-[11px] text-orange-400 font-semibold">Hot Deals & Student Perks</span>
@@ -117,7 +117,7 @@ export default function OffersPage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-black/30 to-transparent" />
                   <div className="absolute top-3 left-3 flex items-center gap-1.5">
                     <span className="px-3 py-1 rounded-full bg-gradient-to-r from-red-600 to-orange-500 text-white text-xs font-black shadow">
-                      {offer.badge || (offer.discountType === 'FIXED' ? `£${offer.discountValue.toFixed(2)} OFF` : `${offer.discountValue}% OFF`)}
+                      {offer.badge || (offer.discountType === 'FIXED' ? `Â£${offer.discountValue.toFixed(2)} OFF` : `${offer.discountValue}% OFF`)}
                     </span>
                   </div>
                 </div>

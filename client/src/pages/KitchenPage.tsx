@@ -79,7 +79,7 @@ export default function KitchenPage() {
       cacheOrders(sorted)
     } catch {
       if (!navigator.onLine) {
-        toast('Offline mode — showing cached kitchen tickets')
+        toast('Offline mode â€” showing cached kitchen tickets')
       }
     } finally {
       setRefreshing(false)
@@ -141,7 +141,7 @@ export default function KitchenPage() {
       if (payload?.order) {
         upsertOrder(payload.order)
         if (soundRef.current) playKitchenBell()
-        toast(`Items added to Order #${payload.order.orderNumber}!`, { icon: '🔥' })
+        toast(`Items added to Order #${payload.order.orderNumber}!`, { icon: 'ðŸ”¥' })
       }
     }
     const handleItemStatusUpdate = (payload: any) => {
@@ -247,7 +247,7 @@ export default function KitchenPage() {
     return (
       <div className="min-h-screen bg-zinc-950 text-white flex items-center justify-center p-4" dir="ltr">
         <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 sm:p-8 max-w-sm w-full shadow-2xl space-y-5 text-center">
-          <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-16 h-16 mx-auto rounded-full" />
+          <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-16 h-16 mx-auto object-contain" />
           <div>
             <h1 className="text-2xl font-black flex items-center justify-center gap-2">
               <ChefHat className="text-orange-400" size={24} /> Flame Kitchen KDS
@@ -256,7 +256,7 @@ export default function KitchenPage() {
           </div>
 
           <div className="bg-zinc-950 border border-zinc-800 rounded-2xl py-3 px-4 font-mono text-2xl tracking-[0.4em] text-amber-300 min-h-[52px] flex items-center justify-center">
-            {pinInput ? '•'.repeat(pinInput.length) : <span className="text-xs tracking-normal text-zinc-500">4-digit PIN</span>}
+            {pinInput ? 'â€¢'.repeat(pinInput.length) : <span className="text-xs tracking-normal text-zinc-500">4-digit PIN</span>}
           </div>
 
           <div className="grid grid-cols-3 gap-2">
@@ -318,7 +318,7 @@ export default function KitchenPage() {
       {/* Top Flame Kitchen Header */}
       <header className="bg-zinc-900 border border-zinc-800 rounded-2xl p-3.5 sm:px-5 mb-5 flex flex-wrap items-center justify-between gap-3 shadow-xl">
         <div className="flex items-center gap-3">
-          <img src="/images/flame-logo.png" alt="Flame" className="w-11 h-11 rounded-full" />
+          <img src="/images/flame-logo.png" alt="Flame" className="w-11 h-11 object-contain" />
           <div>
             <div className="flex items-center gap-2">
               <h1 className="text-lg sm:text-xl font-black tracking-tight">FLAME KITCHEN DISPLAY</h1>
@@ -334,7 +334,7 @@ export default function KitchenPage() {
               </span>
             </div>
             <p className="text-xs text-zinc-400">
-              11 Wind Street, Swansea · Chef: {user?.name || 'Kitchen'}
+              11 Wind Street, Swansea Â· Chef: {user?.name || 'Kitchen'}
             </p>
           </div>
         </div>
@@ -389,7 +389,7 @@ export default function KitchenPage() {
       {visibleOrders.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-zinc-500 bg-zinc-900/40 rounded-3xl border border-zinc-800/70">
           <Utensils className="w-14 h-14 mb-3 text-orange-500/40" />
-          <p className="text-xl font-bold text-zinc-300">All Caught Up — Grill Pass Clear</p>
+          <p className="text-xl font-bold text-zinc-300">All Caught Up â€” Grill Pass Clear</p>
           <p className="text-sm mt-1">New customer & cashier orders appear here instantaneously with sound alert</p>
         </div>
       ) : (
@@ -422,7 +422,7 @@ export default function KitchenPage() {
                       </div>
                       <p className="text-xs text-zinc-400 mt-0.5">
                         {order.customerName || (order.isOnlineOrder ? 'Online Guest' : 'Counter Guest')}
-                        {order.paymentStatus === 'PAID' ? ' · PAID' : ' · UNPAID'}
+                        {order.paymentStatus === 'PAID' ? ' Â· PAID' : ' Â· UNPAID'}
                       </p>
                     </div>
 

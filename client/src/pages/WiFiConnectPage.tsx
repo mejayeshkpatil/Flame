@@ -59,7 +59,7 @@ export default function WiFiConnectPage() {
     return (
       <div className="min-h-screen bg-zinc-950 flex items-center justify-center p-5" dir="ltr">
         <div className="bg-zinc-900 rounded-3xl p-8 max-w-sm w-full border border-zinc-800 text-center animate-scale-in">
-          <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-16 h-16 mx-auto mb-3 rounded-full" />
+          <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-16 h-16 mx-auto mb-3 object-contain" />
           <div className="w-14 h-14 rounded-2xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center mx-auto mb-4">
             <CheckCircle className="w-8 h-8" />
           </div>
@@ -137,7 +137,7 @@ export default function WiFiConnectPage() {
 
         <div className="flex items-center justify-center gap-1.5 mt-6 text-xs text-zinc-500">
           <Shield size={12} />
-          <span>Flame Kebab House · 11 Wind Street, Swansea</span>
+          <span>Flame Kebab House Â· 11 Wind Street, Swansea</span>
         </div>
       </div>
     </div>

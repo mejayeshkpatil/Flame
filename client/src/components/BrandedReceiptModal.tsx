@@ -170,11 +170,13 @@ export default function BrandedReceiptModal({
             {/* Flame Header */}
             <div className="text-center border-b-2 border-dashed border-zinc-300 pb-3 mb-3">
               {format !== 'kot' && (
-                <img
-                  src="/images/flame-logo.png"
-                  alt="Flame Kebab House"
-                  className="w-14 h-14 mx-auto mb-1.5 rounded-full object-cover"
-                />
+                <div className="inline-flex items-center justify-center bg-zinc-950 rounded-2xl p-1.5 mb-1.5">
+                  <img
+                    src="/images/flame-logo.png"
+                    alt="Flame Kebab House"
+                    className="w-14 h-14 object-contain"
+                  />
+                </div>
               )}
               <h3 className="font-black text-base tracking-tight text-zinc-950">FLAME KEBAB HOUSE</h3>
               {format !== 'kot' && (

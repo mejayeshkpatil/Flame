@@ -59,11 +59,13 @@ export default function DashboardPage() {
   useEffect(() => {
     const socket = getSocket(token || undefined)
     const handleNewData = () => refetch()
-    socket.on('order:created', handleNewData)
-    socket.on('payment:completed', handleNewData)
+    socket.on('order:new', handleNewData)
+    socket.on('order:statusUpdate', handleNewData)
+    socket.on('order:paymentUpdate', handleNewData)
     return () => {
-      socket.off('order:created', handleNewData)
-      socket.off('payment:completed', handleNewData)
+      socket.off('order:new', handleNewData)
+      socket.off('order:statusUpdate', handleNewData)
+      socket.off('order:paymentUpdate', handleNewData)
     }
   }, [refetch])
 
@@ -78,18 +80,21 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-6 animate-fade-in">
-      <div>
-        <h1 className="text-xl font-bold text-surface-50">{t('dashboard.title')}</h1>
-        <p className="text-surface-400 text-sm mt-1">
-          {t('dashboard.subtitle')} — {new Date().toLocaleDateString('ar-DZ')}
-        </p>
+      <div className="flex items-center gap-3">
+        <img src="/images/flame-logo.png" alt="Flame" className="w-12 h-12 object-contain" />
+        <div>
+          <h1 className="text-xl font-bold text-surface-50">{t('dashboard.title')}</h1>
+          <p className="text-surface-400 text-sm mt-0.5">
+            {t('dashboard.subtitle')} — {new Date().toLocaleDateString('en-GB')}
+          </p>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
         <StatCard
           title={t('dashboard.today_revenue')}
-          value={`${(s?.today || 0).toLocaleString('ar-DZ')} ${t('currency')}`}
-          sub={`${t('dashboard.yesterday')}: ${(s?.yesterday || 0).toLocaleString('ar-DZ')}`}
+          value={`£${Number(s?.today || 0).toFixed(2)}`}
+          sub={`${t('dashboard.yesterday')}: £${Number(s?.yesterday || 0).toFixed(2)}`}
           icon={DollarSign}
           color="bg-emerald-500/15"
           trend={s?.growth}
@@ -97,7 +102,7 @@ export default function DashboardPage() {
         <StatCard
           title={t('dashboard.today_orders')}
           value={s?.ordersCount || 0}
-          sub={`${t('dashboard.avg_order')}: ${Math.round(s?.avgOrderValue || 0)} ${t('currency')}`}
+          sub={`${t('dashboard.avg_order')}: £${Number(s?.avgOrderValue || 0).toFixed(2)}`}
           icon={ShoppingCart}
           color="bg-blue-500/15"
         />

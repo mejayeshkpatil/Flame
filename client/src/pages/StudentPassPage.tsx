@@ -101,7 +101,7 @@ export default function StudentPassPage() {
           <ArrowLeft size={20} />
         </button>
         <div className="flex items-center gap-2">
-          <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-8 h-8 rounded-full" />
+          <img src="/images/flame-logo.png" alt="Flame Kebab House" className="w-8 h-8 object-contain" />
           <span className="font-black tracking-tight">Flame Student Club</span>
         </div>
         <div className="w-10" />
@@ -174,7 +174,7 @@ export default function StudentPassPage() {
               </div>
               <div>
                 <p className="text-xs text-surface-400">Total Saved</p>
-                <p className="font-bold text-emerald-600">£{(activePass.totalSaved || 0).toFixed(2)}</p>
+                <p className="font-bold text-emerald-600">Â£{(activePass.totalSaved || 0).toFixed(2)}</p>
               </div>
             </div>
 

@@ -65,7 +65,7 @@ export default function POSPage() {
 
   const businessId = business?.id || localStorage.getItem('businessId') || ''
   const currencyRaw = business?.currency || 'GBP'
-  const currencySymbol = currencyRaw === 'GBP' ? '£' : currencyRaw === 'USD' ? '$' : currencyRaw
+  const currencySymbol = currencyRaw === 'GBP' ? 'Â£' : currencyRaw === 'USD' ? '$' : currencyRaw
 
   const loadData = async (silent = false) => {
     if (!businessId) return
@@ -108,7 +108,7 @@ export default function POSPage() {
       setLiveOrders(prev => [order, ...prev.filter(o => o.id !== order.id)])
       api.getTables().then(setTables).catch(() => {})
       if (order.isOnlineOrder) {
-        toast.success(`Incoming Online Order #${order.orderNumber}!`, { icon: '🔥' })
+        toast.success(`Incoming Online Order #${order.orderNumber}!`, { icon: 'ðŸ”¥' })
       }
     }
     const handleOrderUpdate = (order: Order) => {
@@ -417,7 +417,7 @@ export default function POSPage() {
         {/* Same-Page POS Workspace Header */}
         <div className="flex flex-wrap items-center justify-between gap-2.5 mb-3 bg-zinc-900 border border-zinc-800 rounded-2xl p-2.5">
           <div className="flex items-center gap-2">
-            <img src="/images/flame-logo.png" alt="Flame" className="w-9 h-9 rounded-full" />
+            <img src="/images/flame-logo.png" alt="Flame" className="w-9 h-9 object-contain" />
             <div className="flex bg-zinc-950 rounded-xl p-1 border border-zinc-800">
               <button
                 onClick={() => setWorkspaceTab('menu')}
@@ -545,7 +545,7 @@ export default function POSPage() {
         {orderType === 'DINE_IN' && activeTableOrder && (
           <div className="mb-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs sm:text-sm text-amber-200 font-semibold">
-              Table {selectedTableObj?.number} Open Tab #{activeTableOrder.orderNumber} ·{' '}
+              Table {selectedTableObj?.number} Open Tab #{activeTableOrder.orderNumber} Â·{' '}
               <span className="font-black text-white">{currencySymbol}{activeTableOrder.total.toFixed(2)}</span>{' '}
               ({activeTableOrder.paymentStatus})
             </div>
@@ -672,7 +672,7 @@ export default function POSPage() {
                       </span>
                     </div>
                     <p className="text-xs text-zinc-400 mt-0.5">
-                      {ord.table ? `Table ${ord.table.number}` : ord.type.replace('_', '-')} · {ord.customerName || 'Guest'}
+                      {ord.table ? `Table ${ord.table.number}` : ord.type.replace('_', '-')} Â· {ord.customerName || 'Guest'}
                     </p>
                     <div className="mt-2.5 space-y-1 text-xs text-zinc-300 max-h-24 overflow-y-auto">
                       {ord.items.map(it => (
@@ -754,7 +754,7 @@ export default function POSPage() {
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-emerald-200 truncate">{studentPass.fullName}</p>
                   <p className="text-[11px] text-emerald-300/80 font-mono">
-                    {studentPass.qrToken} · {studentPass.discountPercent}% OFF
+                    {studentPass.qrToken} Â· {studentPass.discountPercent}% OFF
                   </p>
                 </div>
               </div>
@@ -874,7 +874,7 @@ export default function POSPage() {
                         return (optIds || []).map(oid => mod?.options?.find(o => o.id === oid)?.name || '')
                       })
                       .filter(Boolean)
-                      .join(' · ')}
+                      .join(' Â· ')}
                   </p>
                 )}
                 <p className="text-xs text-zinc-400 mt-0.5">
@@ -1138,7 +1138,7 @@ export default function POSPage() {
                 ? 'Processing...'
                 : payLater
                 ? `Fire Order to Kitchen (${currencySymbol}${checkoutTargetTotal.toFixed(2)})`
-                : `Confirm ${paymentMethod} · ${currencySymbol}${checkoutTargetTotal.toFixed(2)}`}
+                : `Confirm ${paymentMethod} Â· ${currencySymbol}${checkoutTargetTotal.toFixed(2)}`}
             </button>
           </div>
         </div>

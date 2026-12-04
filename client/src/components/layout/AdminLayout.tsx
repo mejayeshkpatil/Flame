@@ -60,7 +60,7 @@ export default function AdminLayout() {
           <ShoppingBag className="w-5 h-5 shrink-0" />
           <div>
             <p className="font-semibold">{t('orders.title')}</p>
-            <p className="text-sm opacity-80">#{order.orderNumber} — {order.total?.toFixed(2)} {t('currency')}</p>
+            <p className="text-sm opacity-80">#{order.orderNumber} â€” {order.total?.toFixed(2)} {t('currency')}</p>
           </div>
         </div>
       ), { duration: 5000 })
@@ -95,7 +95,7 @@ export default function AdminLayout() {
             </svg>
           </button>
           <div className="flex items-center gap-2">
-            <img src="/images/flame-logo.png" alt="Flame" className="w-8 h-8 rounded-full" />
+            <img src="/images/flame-logo.png" alt="Flame" className="w-8 h-8 object-contain" />
             <span className="font-black text-sm text-surface-50">{business?.name || 'Flame Kebab House'}</span>
           </div>
           <button
@@ -126,7 +126,7 @@ export default function AdminLayout() {
           <div className="p-4 border-b border-surface-700/50">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <img src="/images/flame-logo.png" alt="Flame" className="w-10 h-10 rounded-full shrink-0 shadow-lg" />
+                <img src="/images/flame-logo.png" alt="Flame" className="w-10 h-10 object-contain shrink-0 shadow-lg" />
                 <div className="flex-1 min-w-0">
                   <h2 className="font-black text-sm text-surface-50 truncate">{business?.name || 'Flame Kebab House'}</h2>
                   <p className="text-xs text-orange-400 truncate">{user?.name}</p>
