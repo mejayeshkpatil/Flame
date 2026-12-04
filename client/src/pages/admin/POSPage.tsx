@@ -55,7 +55,8 @@ export default function POSPage() {
   const [manualDiscount, setManualDiscount] = useState<number>(0)
   const [showQrScanner, setShowQrScanner] = useState(false)
 
-  // Checkout, Cash Numeric Keypad & Branded Instant Print
+  // Checkout, Table Picker, Cash Numeric Keypad & Branded Instant Print
+  const [showTablePickerModal, setShowTablePickerModal] = useState(false)
   const [showPayment, setShowPayment] = useState(false)
   const [settlingExistingOrder, setSettlingExistingOrder] = useState<Order | null>(null)
   const [paymentMethod, setPaymentMethod] = useState<'CASH' | 'CARD' | 'WALLET'>('CASH')
@@ -67,7 +68,7 @@ export default function POSPage() {
 
   const businessId = business?.id || localStorage.getItem('businessId') || ''
   const currencyRaw = business?.currency || 'GBP'
-  const currencySymbol = currencyRaw === 'GBP' ? 'Â£' : currencyRaw === 'USD' ? '$' : currencyRaw
+  const currencySymbol = currencyRaw === 'GBP' ? '£' : currencyRaw === 'USD' ? '$' : currencyRaw
 
   const loadData = async (silent = false) => {
     if (!businessId) return
@@ -110,7 +111,7 @@ export default function POSPage() {
       setLiveOrders(prev => [order, ...prev.filter(o => o.id !== order.id)])
       api.getTables().then(setTables).catch(() => {})
       if (order.isOnlineOrder) {
-        toast.success(`Incoming Online Order #${order.orderNumber}!`, { icon: 'ðŸ”¥' })
+        toast.success(`Incoming Online Order #${order.orderNumber}!`, { icon: '🔥' })
       }
     }
     const handleOrderUpdate = (order: Order) => {
@@ -352,9 +353,10 @@ export default function POSPage() {
 
     if (!cart.length) return
     if (orderType === 'DINE_IN' && !selectedTableId) {
-      soundEngine.play('error')
-      toast.error('Select a table on the Floor Map first')
-      setWorkspaceTab('floor')
+      soundEngine.play('tap')
+      setShowPayment(false)
+      setShowTablePickerModal(true)
+      toast('Select a table to continue to payment')
       return
     }
     if (!payLater && paymentMethod === 'CASH' && parsedCash > 0 && parsedCash < total && !addToExisting) {
@@ -406,7 +408,10 @@ export default function POSPage() {
       setCustomerPhone('')
       setOrderNotes('')
       setCashInput('')
+      setSelectedTableId('')
+      setActiveTableOrder(null)
       setShowPayment(false)
+      setShowTablePickerModal(false)
       loadData(true)
     } catch (err: any) {
       toast.error(err?.response?.data?.error || 'Failed to place order')
@@ -563,7 +568,7 @@ export default function POSPage() {
         {orderType === 'DINE_IN' && activeTableOrder && (
           <div className="mb-3 rounded-2xl bg-amber-500/15 border border-amber-500/40 px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
             <div className="text-xs sm:text-sm text-amber-200 font-semibold">
-              Table {selectedTableObj?.number} Open Tab #{activeTableOrder.orderNumber} Â·{' '}
+              Table {selectedTableObj?.number} Open Tab #{activeTableOrder.orderNumber} ·{' '}
               <span className="font-black text-white">{currencySymbol}{activeTableOrder.total.toFixed(2)}</span>{' '}
               ({activeTableOrder.paymentStatus})
             </div>
@@ -690,7 +695,7 @@ export default function POSPage() {
                       </span>
                     </div>
                     <p className="text-xs text-zinc-400 mt-0.5">
-                      {ord.table ? `Table ${ord.table.number}` : ord.type.replace('_', '-')} Â· {ord.customerName || 'Guest'}
+                      {ord.table ? `Table ${ord.table.number}` : ord.type.replace('_', '-')} · {ord.customerName || 'Guest'}
                     </p>
                     <div className="mt-2.5 space-y-1 text-xs text-zinc-300 max-h-24 overflow-y-auto">
                       {ord.items.map(it => (
@@ -772,7 +777,7 @@ export default function POSPage() {
                 <div className="min-w-0">
                   <p className="text-xs font-bold text-emerald-200 truncate">{studentPass.fullName}</p>
                   <p className="text-[11px] text-emerald-300/80 font-mono">
-                    {studentPass.qrToken} Â· {studentPass.discountPercent}% OFF
+                    {studentPass.qrToken} · {studentPass.discountPercent}% OFF
                   </p>
                 </div>
               </div>
@@ -892,7 +897,7 @@ export default function POSPage() {
                         return (optIds || []).map(oid => mod?.options?.find(o => o.id === oid)?.name || '')
                       })
                       .filter(Boolean)
-                      .join(' Â· ')}
+                      .join(' · ')}
                   </p>
                 )}
                 <p className="text-xs text-zinc-400 mt-0.5">
@@ -956,16 +961,25 @@ export default function POSPage() {
             )}
             <button
               onClick={() => {
+                soundEngine.play('tap')
                 setSettlingExistingOrder(null)
                 setCashInput(total.toFixed(2))
                 setPayLater(false)
-                setShowPayment(true)
+                if (orderType === 'DINE_IN') {
+                  setShowTablePickerModal(true)
+                } else {
+                  setShowPayment(true)
+                }
               }}
               disabled={!cart.length}
               className="w-full bg-gradient-to-r from-red-600 via-orange-600 to-amber-500 hover:brightness-110 disabled:opacity-40 disabled:cursor-not-allowed text-white font-black py-3.5 rounded-2xl flex items-center justify-center gap-2 transition-all active:scale-[0.98] shadow-lg"
             >
               <CreditCard size={19} />
-              Pay & Fire to Kitchen ({currencySymbol}{total.toFixed(2)})
+              {orderType === 'DINE_IN'
+                ? selectedTableObj
+                  ? `Pay · Table ${selectedTableObj.number} (${currencySymbol}${total.toFixed(2)})`
+                  : `Pay & Select Table (${currencySymbol}${total.toFixed(2)})`
+                : `Pay & Fire to Kitchen (${currencySymbol}${total.toFixed(2)})`}
             </button>
           </div>
         </div>
@@ -1038,14 +1052,147 @@ export default function POSPage() {
         </div>
       )}
 
+      {/* Step 1 Modal for Dine-In: Select Table before Payment */}
+      {showTablePickerModal && (
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-zinc-900 rounded-3xl p-6 w-full max-w-2xl border border-zinc-800 space-y-4 shadow-2xl max-h-[90vh] flex flex-col">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <img src="/images/flame-logo.png" alt="Flame" className="w-9 h-9 object-contain" />
+                <div>
+                  <h3 className="font-black text-xl text-white">Select Dine-In Table</h3>
+                  <p className="text-xs text-zinc-400">
+                    Tap any table below to assign this order ({cart.reduce((s, i) => s + i.quantity, 0)} items · {currencySymbol}{total.toFixed(2)}) &amp; proceed to payment
+                  </p>
+                </div>
+              </div>
+              <button onClick={() => setShowTablePickerModal(false)} className="p-2 rounded-xl bg-zinc-800 text-zinc-400 hover:text-white">
+                <X size={20} />
+              </button>
+            </div>
+
+            {selectedTableObj && (
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-orange-500/15 border border-orange-500/40 px-4 py-3">
+                <div className="text-xs sm:text-sm text-orange-200">
+                  Selected: <strong className="text-white">Table {selectedTableObj.number}</strong> ({selectedTableObj.zone || 'Main Floor'})
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundEngine.play('tap')
+                    setShowTablePickerModal(false)
+                    setCashInput(total.toFixed(2))
+                    setShowPayment(true)
+                  }}
+                  className="px-4 py-2 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 text-white text-xs sm:text-sm font-black shadow active:scale-95"
+                >
+                  Continue to Payment
+                </button>
+              </div>
+            )}
+
+            <div className="flex-1 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 py-1">
+              {[...tables]
+                .sort((a, b) => Number(a.number) - Number(b.number))
+                .map((tbl) => {
+                  const isSelected = tbl.id === selectedTableId
+                  const isOccupied = tbl.status === 'OCCUPIED'
+                  const tableActiveOrder = liveOrders.find(o => o.tableId === tbl.id && o.paymentStatus !== 'PAID')
+                  return (
+                    <button
+                      key={tbl.id}
+                      type="button"
+                      onClick={() => {
+                        soundEngine.play('tap')
+                        setSelectedTableId(tbl.id)
+                        setShowTablePickerModal(false)
+                        setCashInput(total.toFixed(2))
+                        setPayLater(false)
+                        setShowPayment(true)
+                      }}
+                      className={`p-3.5 rounded-2xl border-2 text-left transition-all active:scale-95 flex flex-col justify-between min-h-[108px] ${
+                        isSelected
+                          ? 'bg-orange-500/20 border-orange-500 shadow-lg shadow-orange-500/20'
+                          : isOccupied
+                          ? 'bg-amber-500/10 border-amber-500/40 hover:border-orange-500'
+                          : 'bg-zinc-950 border-zinc-800 hover:border-orange-500 hover:bg-zinc-800/80'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-1">
+                        <span className="text-lg font-black text-white">T{tbl.number}</span>
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold ${
+                            isOccupied
+                              ? 'bg-amber-500/20 text-amber-300 border border-amber-500/30'
+                              : 'bg-emerald-500/15 text-emerald-300 border border-emerald-500/30'
+                          }`}
+                        >
+                          {isOccupied ? 'Occupied' : 'Available'}
+                        </span>
+                      </div>
+                      <div className="mt-2 space-y-0.5">
+                        <p className="text-xs text-zinc-300 font-semibold truncate">{tbl.zone || 'Main Floor'}</p>
+                        <p className="text-[11px] text-zinc-500">{tbl.capacity} seats</p>
+                        {tableActiveOrder && (
+                          <p className="text-[11px] font-bold text-amber-300">
+                            Tab #{tableActiveOrder.orderNumber} · {currencySymbol}{tableActiveOrder.total.toFixed(2)}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  )
+                })}
+            </div>
+
+            <div className="pt-2 border-t border-zinc-800 flex flex-wrap items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  soundEngine.play('tap')
+                  setOrderType('TAKEAWAY')
+                  setShowTablePickerModal(false)
+                  setCashInput(total.toFixed(2))
+                  setPayLater(false)
+                  setShowPayment(true)
+                }}
+                className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold text-zinc-200 flex items-center gap-1.5"
+              >
+                <Package size={14} /> Switch to Takeaway Instead
+              </button>
+              <button
+                type="button"
+                onClick={() => setShowTablePickerModal(false)}
+                className="px-4 py-2.5 rounded-xl bg-zinc-950 border border-zinc-800 text-xs font-semibold text-zinc-400 hover:text-white"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* Touch Checkout + Cash Numeric Keypad Modal */}
       {showPayment && (
         <div className="fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
           <div className="bg-zinc-900 rounded-3xl p-6 w-full max-w-lg border border-zinc-800 space-y-4 shadow-2xl">
-            <div className="flex items-center justify-between">
-              <h3 className="font-black text-xl text-white">
-                {settlingExistingOrder ? `Settle Table Tab #${settlingExistingOrder.orderNumber}` : 'Cashier Checkout'}
-              </h3>
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h3 className="font-black text-xl text-white">
+                  {settlingExistingOrder ? `Settle Table Tab #${settlingExistingOrder.orderNumber}` : 'Cashier Checkout'}
+                </h3>
+                {!settlingExistingOrder && orderType === 'DINE_IN' && selectedTableObj && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setShowPayment(false)
+                      setShowTablePickerModal(true)
+                    }}
+                    className="mt-1 inline-flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-lg bg-orange-500/15 border border-orange-500/35 text-orange-300 hover:bg-orange-500/25 font-bold"
+                  >
+                    <MapPin size={12} /> Table {selectedTableObj.number} ({selectedTableObj.zone || 'Main'}) · Change
+                  </button>
+                )}
+              </div>
               <button onClick={() => setShowPayment(false)} className="p-2 rounded-xl bg-zinc-800 text-zinc-400 hover:text-white">
                 <X size={20} />
               </button>
@@ -1156,7 +1303,7 @@ export default function POSPage() {
                 ? 'Processing...'
                 : payLater
                 ? `Fire Order to Kitchen (${currencySymbol}${checkoutTargetTotal.toFixed(2)})`
-                : `Confirm ${paymentMethod} Â· ${currencySymbol}${checkoutTargetTotal.toFixed(2)}`}
+                : `Confirm ${paymentMethod} · ${currencySymbol}${checkoutTargetTotal.toFixed(2)}`}
             </button>
           </div>
         </div>
