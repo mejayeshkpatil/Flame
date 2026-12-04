@@ -72,7 +72,7 @@ export default function LoginPage() {
           />
           <h1 className="text-3xl font-black tracking-tight">FLAME KEBAB HOUSE</h1>
           <p className="text-orange-400 text-xs font-bold uppercase tracking-widest mt-1">
-            11 Wind Street, Swansea Â· Staff POS & Kitchen Portal
+            11 Wind Street, Swansea · Staff POS & Kitchen Portal
           </p>
         </div>
 
@@ -123,7 +123,7 @@ export default function LoginPage() {
                     value={password}
                     onChange={e => setPassword(e.target.value)}
                     className="w-full bg-zinc-950 border border-zinc-800 rounded-2xl py-3.5 pl-11 pr-11 text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500 text-sm"
-                    placeholder="â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢"
+                    placeholder="••••••••"
                   />
                   <button
                     type="button"
@@ -146,7 +146,7 @@ export default function LoginPage() {
           ) : (
             <div className="space-y-4">
               <div className="bg-zinc-950 border border-zinc-800 rounded-2xl py-3 text-center font-mono text-2xl tracking-[0.4em] text-amber-400 min-h-[52px] flex items-center justify-center">
-                {pin ? 'â€¢'.repeat(pin.length) : <span className="text-xs tracking-normal text-zinc-500">Enter 4-digit PIN</span>}
+                {pin ? '•'.repeat(pin.length) : <span className="text-xs tracking-normal text-zinc-500">Enter 4-digit PIN</span>}
               </div>
               <div className="grid grid-cols-3 gap-2">
                 {['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', 'BS'].map(k => (
@@ -186,21 +186,21 @@ export default function LoginPage() {
                 onClick={() => { setEmail('admin@flame.rest'); setPassword('admin123'); handlePinSubmit('1001') }}
                 className="p-2 rounded-xl bg-orange-500/15 border border-orange-500/30 text-orange-300 font-bold hover:bg-orange-500/25"
               >
-                Admin Â· 1001
+                Admin · 1001
               </button>
               <button
                 type="button"
                 onClick={() => { setEmail('cashier@flame.rest'); setPassword('cashier123'); handlePinSubmit('2002') }}
                 className="p-2 rounded-xl bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 font-bold hover:bg-emerald-500/25"
               >
-                Cashier Â· 2002
+                Cashier · 2002
               </button>
               <button
                 type="button"
                 onClick={() => { setEmail('chef@flame.rest'); setPassword('chef123'); handlePinSubmit('3003') }}
                 className="p-2 rounded-xl bg-amber-500/15 border border-amber-500/30 text-amber-300 font-bold hover:bg-amber-500/25"
               >
-                Chef Â· 3003
+                Chef · 3003
               </button>
             </div>
           </div>

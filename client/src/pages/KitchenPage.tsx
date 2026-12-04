@@ -61,7 +61,7 @@ export default function KitchenPage() {
       cacheOrders(sorted)
     } catch {
       if (!navigator.onLine) {
-        toast('Offline mode â€” showing cached kitchen tickets')
+        toast('Offline mode — showing cached kitchen tickets')
       }
     } finally {
       setRefreshing(false)
@@ -123,7 +123,7 @@ export default function KitchenPage() {
       if (payload?.order) {
         upsertOrder(payload.order)
         playKitchenBell()
-        toast(`Items added to Order #${payload.order.orderNumber}!`, { icon: 'ðŸ”¥' })
+        toast(`Items added to Order #${payload.order.orderNumber}!`, { icon: '🔥' })
       }
     }
     const handleItemStatusUpdate = (payload: any) => {
@@ -244,7 +244,7 @@ export default function KitchenPage() {
           </div>
 
           <div className="bg-zinc-950 border border-zinc-800 rounded-2xl py-3 px-4 font-mono text-2xl tracking-[0.4em] text-amber-300 min-h-[52px] flex items-center justify-center">
-            {pinInput ? 'â€¢'.repeat(pinInput.length) : <span className="text-xs tracking-normal text-zinc-500">4-digit PIN</span>}
+            {pinInput ? '•'.repeat(pinInput.length) : <span className="text-xs tracking-normal text-zinc-500">4-digit PIN</span>}
           </div>
 
           <div className="grid grid-cols-3 gap-2">
@@ -323,7 +323,7 @@ export default function KitchenPage() {
               </span>
             </div>
             <p className="text-xs text-zinc-400">
-              11 Wind Street, Swansea Â· Chef: {user?.name || 'Kitchen'}
+              11 Wind Street, Swansea · Chef: {user?.name || 'Kitchen'}
             </p>
           </div>
         </div>
@@ -372,7 +372,7 @@ export default function KitchenPage() {
       {visibleOrders.length === 0 ? (
         <div className="flex flex-col items-center justify-center py-24 text-zinc-500 bg-zinc-900/40 rounded-3xl border border-zinc-800/70">
           <Utensils className="w-14 h-14 mb-3 text-orange-500/40" />
-          <p className="text-xl font-bold text-zinc-300">All Caught Up â€” Grill Pass Clear</p>
+          <p className="text-xl font-bold text-zinc-300">All Caught Up — Grill Pass Clear</p>
           <p className="text-sm mt-1">New customer & cashier orders appear here instantaneously with sound alert</p>
         </div>
       ) : (
@@ -405,7 +405,7 @@ export default function KitchenPage() {
                       </div>
                       <p className="text-xs text-zinc-400 mt-0.5">
                         {order.customerName || (order.isOnlineOrder ? 'Online Guest' : 'Counter Guest')}
-                        {order.paymentStatus === 'PAID' ? ' Â· PAID' : ' Â· UNPAID'}
+                        {order.paymentStatus === 'PAID' ? ' · PAID' : ' · UNPAID'}
                       </p>
                     </div>
 

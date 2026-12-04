@@ -137,7 +137,7 @@ export default function WiFiConnectPage() {
 
         <div className="flex items-center justify-center gap-1.5 mt-6 text-xs text-zinc-500">
           <Shield size={12} />
-          <span>Flame Kebab House Â· 11 Wind Street, Swansea</span>
+          <span>Flame Kebab House · 11 Wind Street, Swansea</span>
         </div>
       </div>
     </div>

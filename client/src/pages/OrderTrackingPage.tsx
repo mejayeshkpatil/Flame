@@ -127,7 +127,7 @@ export default function OrderTrackingPage() {
   }
 
   const statusEmojis: Record<string, string> = {
-    PENDING: 'ðŸ”¥', PREPARING: 'ðŸ‘¨â€ðŸ³', READY: 'âœ…', DELIVERED: 'ðŸŽ‰', CANCELLED: 'âŒ',
+    PENDING: '🔥', PREPARING: '👨‍🍳', READY: '✅', DELIVERED: '🎉', CANCELLED: '❌',
   }
 
   return (
@@ -154,13 +154,13 @@ export default function OrderTrackingPage() {
         {/* Left: Status Hero + Timeline */}
         <div className="md:col-span-6 space-y-5">
           <div className="bg-zinc-900 border border-zinc-800 rounded-3xl p-6 text-center">
-            <div className="text-5xl mb-3">{statusEmojis[order.status] || 'ðŸ”¥'}</div>
+            <div className="text-5xl mb-3">{statusEmojis[order.status] || '🔥'}</div>
             <h1 className="text-2xl font-black">
               Order <span className="text-amber-400">#{order.orderNumber}</span>
             </h1>
             <p className="text-zinc-400 text-xs mt-1">
-              {order.table ? `Table ${order.table.number} Â· ` : ''}
-              {order.type.replace('_', '-')} Â· {order.paymentStatus}
+              {order.table ? `Table ${order.table.number} · ` : ''}
+              {order.type.replace('_', '-')} · {order.paymentStatus}
             </p>
             <div className="mt-4 inline-flex items-center gap-2 bg-zinc-950 px-4 py-2 rounded-2xl border border-zinc-800">
               <Timer className="w-4 h-4 text-orange-400" />
@@ -216,7 +216,7 @@ export default function OrderTrackingPage() {
                         </span>
                         <span className="font-bold text-sm text-white">{item.menuItem.name}</span>
                       </div>
-                      <span className="font-bold text-sm text-amber-400">Â£{(item.price * item.quantity).toFixed(2)}</span>
+                      <span className="font-bold text-sm text-amber-400">£{(item.price * item.quantity).toFixed(2)}</span>
                     </div>
                     {mods.length > 0 && (
                       <p className="text-[11px] text-orange-300 mt-1 pl-9">+ {mods.join(', ')}</p>
@@ -230,12 +230,12 @@ export default function OrderTrackingPage() {
               {order.discount > 0 && (
                 <div className="flex justify-between text-emerald-400 font-bold">
                   <span>Discount ({order.discountPercent || 0}%)</span>
-                  <span>-Â£{order.discount.toFixed(2)}</span>
+                  <span>-£{order.discount.toFixed(2)}</span>
                 </div>
               )}
               <div className="flex justify-between font-black text-lg">
                 <span>Total</span>
-                <span className="text-amber-400">Â£{order.total.toFixed(2)}</span>
+                <span className="text-amber-400">£{order.total.toFixed(2)}</span>
               </div>
             </div>
 

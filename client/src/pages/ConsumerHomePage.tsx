@@ -30,15 +30,15 @@ const CATEGORY_PHOTOS: Record<string, string> = {
 }
 
 const OPENING_HOURS = [
-  { day: 'Mon, Tue, Thu, Sun', hours: '8:00 PM â€“ 3:20 AM' },
-  { day: 'Wednesday & Friday', hours: '7:00 PM â€“ 3:20 AM' },
-  { day: 'Saturday Late Night', hours: '6:00 PM â€“ 3:50 AM' },
+  { day: 'Mon, Tue, Thu, Sun', hours: '8:00 PM – 3:20 AM' },
+  { day: 'Wednesday & Friday', hours: '7:00 PM – 3:20 AM' },
+  { day: 'Saturday Late Night', hours: '6:00 PM – 3:50 AM' },
 ]
 
 const AEO_FAQS = [
   {
     q: 'Where is Flame Kebab House located in Swansea and when are you open?',
-    a: 'Flame Kebab House is located at 11 Wind Street, Swansea SA1 1DP right in the heart of Swansea city centre. We open evenings until late: 8:00 PM â€“ 3:20 AM (Mon, Tue, Thu, Sun), 7:00 PM â€“ 3:20 AM (Wed & Fri), and 6:00 PM â€“ 3:50 AM on Saturdays.',
+    a: 'Flame Kebab House is located at 11 Wind Street, Swansea SA1 1DP right in the heart of Swansea city centre. We open evenings until late: 8:00 PM – 3:20 AM (Mon, Tue, Thu, Sun), 7:00 PM – 3:20 AM (Wed & Fri), and 6:00 PM – 3:50 AM on Saturdays.',
   },
   {
     q: 'Is all the food at Flame Kebab House 100% Halal?',
@@ -419,7 +419,7 @@ export default function ConsumerHomePage() {
             <div className="inline-flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-red-600/25 border border-red-500/45 text-red-200 text-xs font-black tracking-wide">
                 <Flame size={14} className="text-orange-400 animate-pulse" />
-                SWANSEA'S LATE-NIGHT FLAME GRILL Â· 100% HALAL
+                SWANSEA'S LATE-NIGHT FLAME GRILL · 100% HALAL
               </span>
               {tableNumber && (
                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
@@ -437,7 +437,7 @@ export default function ConsumerHomePage() {
             </h1>
 
             <p className="text-zinc-300 text-base sm:text-lg max-w-2xl leading-relaxed">
-              Freshly carved lamb &amp; chicken doner, oak-charred shish platters, smashed beef burgers, stone-baked Stuffed Crust pizzas, and Swansea&apos;s iconic Classy Loaded Boxes â€” grilled fresh to order on Wind Street until 3:50 AM.
+              Freshly carved lamb &amp; chicken doner, oak-charred shish platters, smashed beef burgers, stone-baked Stuffed Crust pizzas, and Swansea&apos;s iconic Classy Loaded Boxes — grilled fresh to order on Wind Street until 3:50 AM.
             </p>
 
             <div className="flex flex-wrap gap-3 pt-1">
@@ -499,7 +499,7 @@ export default function ConsumerHomePage() {
                     Wind St Best Seller
                   </span>
                   <h2 className="text-2xl font-black text-white mt-2">Classy Loaded Boxes</h2>
-                  <p className="text-xs text-zinc-300">Smash Burgers Â· Doner Â· Hot Wings Â· Addon Stuffings</p>
+                  <p className="text-xs text-zinc-300">Smash Burgers · Doner · Hot Wings · Addon Stuffings</p>
                 </div>
                 <a
                   href="#menu-explorer"
@@ -509,7 +509,7 @@ export default function ConsumerHomePage() {
                   }}
                   className="px-4 py-2.5 rounded-xl bg-white text-zinc-950 font-black text-sm hover:bg-orange-400 hover:text-white transition-colors shrink-0"
                 >
-                  From Â£13.50
+                  From £13.50
                 </a>
               </div>
             </div>
@@ -522,12 +522,12 @@ export default function ConsumerHomePage() {
         <div className="animate-marquee text-xs sm:text-sm font-black tracking-wider uppercase text-white whitespace-nowrap gap-8 flex">
           {[0, 1].map(dup => (
             <div key={dup} className="flex items-center gap-8 px-4">
-              <span>ðŸ”¥ 100% HALAL CHARCOAL GRILL</span>
-              <span>ðŸ• STUFFED CRUST PIZZAS 9&quot; / 12&quot; / 14&quot;</span>
-              <span>ðŸ¥™ FRESH ROTISSERIE LAMB &amp; CHICKEN DONER</span>
-              <span>ðŸŽ“ 15% SWANSEA STUDENT QR DISCOUNT</span>
-              <span>ðŸŒ™ WIND STREET OPEN TIL 3:50 AM</span>
-              <span>ðŸ“¦ FAMOUS CLASSY LOADED BOXES</span>
+              <span>🔥 100% HALAL CHARCOAL GRILL</span>
+              <span>🍕 STUFFED CRUST PIZZAS 9&quot; / 12&quot; / 14&quot;</span>
+              <span>🥙 FRESH ROTISSERIE LAMB &amp; CHICKEN DONER</span>
+              <span>🎓 15% SWANSEA STUDENT QR DISCOUNT</span>
+              <span>🌙 WIND STREET OPEN TIL 3:50 AM</span>
+              <span>📦 FAMOUS CLASSY LOADED BOXES</span>
             </div>
           ))}
         </div>
@@ -589,7 +589,7 @@ export default function ConsumerHomePage() {
                             localStorage.setItem('flame_pending_promo', offer.promoCode!)
                             setPromoCodeInput(offer.promoCode!)
                             if (cartItems.length > 0) handleApplyPromo(offer.promoCode!)
-                            else toast.success(`Saved code ${offer.promoCode} â€” add items below!`)
+                            else toast.success(`Saved code ${offer.promoCode} — add items below!`)
                           }}
                           className="px-2 py-1 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-[10px] font-black"
                         >
@@ -714,7 +714,7 @@ export default function ConsumerHomePage() {
                     <div>
                       <div className="flex items-start justify-between gap-2">
                         <h3 className="font-bold text-base text-white">{item.name}</h3>
-                        <span className="font-black text-amber-400 shrink-0">Â£{(item.discountPrice || item.price).toFixed(2)}</span>
+                        <span className="font-black text-amber-400 shrink-0">£{(item.discountPrice || item.price).toFixed(2)}</span>
                       </div>
                       {item.description && (
                         <p className="text-xs text-zinc-400 mt-1 line-clamp-2">{item.description}</p>
@@ -754,7 +754,7 @@ export default function ConsumerHomePage() {
                 <img src={item.image || '/images/cat-loaded-box.jpg'} alt={item.name} className="w-20 h-20 rounded-xl object-cover shrink-0" />
                 <div className="flex-1 min-w-0">
                   <h3 className="font-bold text-sm text-white truncate">{item.name}</h3>
-                  <p className="text-amber-400 font-black text-base mt-0.5">Â£{(item.discountPrice || item.price).toFixed(2)}</p>
+                  <p className="text-amber-400 font-black text-base mt-0.5">£{(item.discountPrice || item.price).toFixed(2)}</p>
                   <button onClick={() => handleQuickAddOrCustomize(item)} className="mt-2 px-3 py-1.5 rounded-lg bg-orange-500/20 text-orange-300 hover:bg-orange-500 hover:text-white text-xs font-bold transition-colors">
                     + Quick Add
                   </button>
@@ -788,7 +788,7 @@ export default function ConsumerHomePage() {
             ))}
           </div>
           <div className="flex items-center gap-2 text-xs text-emerald-300 font-semibold">
-            <ShieldCheck size={15} /> 100% Certified Halal Â· Fresh Daily Dough
+            <ShieldCheck size={15} /> 100% Certified Halal · Fresh Daily Dough
           </div>
         </div>
 
@@ -800,7 +800,7 @@ export default function ConsumerHomePage() {
             </div>
             <h2 className="text-xl font-black text-white">Swansea Student 15% Club</h2>
             <p className="text-sm text-zinc-300 leading-relaxed">
-              Swansea University &amp; UWTSD students save <strong>{business?.studentDiscountPercent ?? 15}% OFF</strong> every Loaded Box, Kebab, Burger &amp; Pizza â€” claim your personal QR pass in 10 seconds!
+              Swansea University &amp; UWTSD students save <strong>{business?.studentDiscountPercent ?? 15}% OFF</strong> every Loaded Box, Kebab, Burger &amp; Pizza — claim your personal QR pass in 10 seconds!
             </p>
           </div>
           <div className="space-y-2 pt-2">
@@ -832,7 +832,7 @@ export default function ConsumerHomePage() {
                 {[1, 2, 3, 4, 5].map(n => <Star key={n} size={14} fill="currentColor" />)}
               </div>
               <h2 className="font-black text-lg leading-tight">Enjoyed Your Meal?</h2>
-              <p className="text-xs text-zinc-300">Scan the QR or tap below to leave Flame Kebab House Swansea a 5â˜… review!</p>
+              <p className="text-xs text-zinc-300">Scan the QR or tap below to leave Flame Kebab House Swansea a 5★ review!</p>
             </div>
           </div>
           <a
@@ -880,7 +880,7 @@ export default function ConsumerHomePage() {
             <img src="/images/flame-logo.png" alt="Flame Kebab House" className="h-12 w-12 object-contain" />
             <div>
               <p className="font-black text-white">FLAME KEBAB HOUSE SWANSEA</p>
-              <p>11 Wind Street, Swansea SA1 1DP Â· Tel: 07393 063941</p>
+              <p>11 Wind Street, Swansea SA1 1DP · Tel: 07393 063941</p>
             </div>
           </div>
           <div className="flex flex-wrap gap-4 font-semibold">
@@ -935,7 +935,7 @@ export default function ConsumerHomePage() {
             <div className="flex items-start justify-between gap-3 mb-4">
               <div>
                 <h3 className="text-xl font-black text-white">{customizingItem.name}</h3>
-                <p className="text-sm text-amber-400 font-black">Â£{getCustomPrice().toFixed(2)}</p>
+                <p className="text-sm text-amber-400 font-black">£{getCustomPrice().toFixed(2)}</p>
               </div>
               <button onClick={() => setCustomizingItem(null)} className="p-2 rounded-xl bg-zinc-800 text-zinc-300">
                 <X size={18} />
@@ -975,7 +975,7 @@ export default function ConsumerHomePage() {
                           }`}
                         >
                           <span>{opt.name}</span>
-                          {opt.price > 0 && <span className="text-amber-400 font-bold">+Â£{opt.price.toFixed(2)}</span>}
+                          {opt.price > 0 && <span className="text-amber-400 font-bold">+£{opt.price.toFixed(2)}</span>}
                         </button>
                       )
                     })}
@@ -996,7 +996,7 @@ export default function ConsumerHomePage() {
               onClick={confirmCustomItem}
               className="mt-5 w-full py-4 rounded-2xl bg-gradient-to-r from-red-600 to-orange-500 text-white font-black text-base shadow-xl"
             >
-              Add to Basket â€” Â£{getCustomPrice().toFixed(2)}
+              Add to Basket — £{getCustomPrice().toFixed(2)}
             </button>
           </div>
         </div>
@@ -1061,7 +1061,7 @@ export default function ConsumerHomePage() {
                     <div key={idx} className="bg-zinc-950 border border-zinc-800 rounded-2xl p-3 flex items-center justify-between gap-2">
                       <div className="min-w-0 flex-1">
                         <p className="font-bold text-sm truncate">{c.menuItem.name}</p>
-                        <p className="text-xs text-amber-400 font-bold">Â£{c.totalPrice.toFixed(2)}</p>
+                        <p className="text-xs text-amber-400 font-bold">£{c.totalPrice.toFixed(2)}</p>
                       </div>
                       <div className="flex items-center gap-1">
                         <button onClick={() => updateItemQuantity(idx, Math.max(1, c.quantity - 1))} className="w-7 h-7 rounded-lg bg-zinc-800 flex items-center justify-center"><Minus size={12} /></button>
@@ -1103,12 +1103,12 @@ export default function ConsumerHomePage() {
                   {drawerDiscount > 0 && (
                     <div className="flex justify-between text-xs text-emerald-400 font-bold">
                       <span>Discount Applied</span>
-                      <span>-Â£{drawerDiscount.toFixed(2)}</span>
+                      <span>-£{drawerDiscount.toFixed(2)}</span>
                     </div>
                   )}
                   <div className="flex justify-between font-black text-lg">
                     <span>Total</span>
-                    <span className="text-amber-400">Â£{drawerTotal.toFixed(2)}</span>
+                    <span className="text-amber-400">£{drawerTotal.toFixed(2)}</span>
                   </div>
                   <div className="grid grid-cols-2 gap-2">
                     <button

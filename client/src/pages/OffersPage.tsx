@@ -131,7 +131,7 @@ export default function OffersPage() {
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-900 via-black/30 to-transparent" />
                   <div className="absolute top-3 left-3 flex items-center gap-1.5">
                     <span className="px-3 py-1 rounded-full bg-gradient-to-r from-red-600 to-orange-500 text-white text-xs font-black shadow">
-                      {offer.badge || (offer.discountType === 'FIXED' ? `Â£${offer.discountValue.toFixed(2)} OFF` : `${offer.discountValue}% OFF`)}
+                      {offer.badge || (offer.discountType === 'FIXED' ? `£${offer.discountValue.toFixed(2)} OFF` : `${offer.discountValue}% OFF`)}
                     </span>
                   </div>
                 </div>
