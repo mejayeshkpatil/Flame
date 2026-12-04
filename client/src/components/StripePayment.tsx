@@ -101,8 +101,8 @@ export default function StripePayment({ orderId, amount, onSuccess }: { orderId:
   const options: StripeElementsOptions = {
     clientSecret,
     appearance: {
-      theme: 'stripe',
-      variables: { colorPrimary: '#22c55e', fontFamily: 'system-ui, sans-serif' },
+      theme: 'night',
+      variables: { colorPrimary: '#ea580c', fontFamily: 'Inter, system-ui, sans-serif' },
     },
   }
 

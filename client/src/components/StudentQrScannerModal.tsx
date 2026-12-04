@@ -86,30 +86,28 @@ export default function StudentQrScannerModal({ isOpen, onClose, onDetected }: S
   if (!isOpen) return null
 
   return (
-    <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-      <div className="bg-surface-800 text-surface-50 rounded-3xl p-6 w-full max-w-md border border-surface-600/50 shadow-2xl animate-scale-in">
+    <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+      <div className="bg-zinc-900 text-white rounded-3xl p-6 w-full max-w-md border border-zinc-800 shadow-2xl animate-scale-in">
         <div className="flex items-center justify-between mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-orange-500/20 text-orange-400 flex items-center justify-center">
-              <QrCode size={20} />
-            </div>
+            <img src="/images/flame-logo.png" alt="Flame" className="w-9 h-9 object-contain" />
             <div>
               <h3 className="font-bold text-base">Scan Student Membership QR</h3>
-              <p className="text-xs text-surface-400">Apply Flame Student Club discount</p>
+              <p className="text-xs text-zinc-400">Apply Flame Student Club discount</p>
             </div>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-surface-700 text-surface-400">
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-zinc-800 text-zinc-400 hover:text-white">
             <X size={20} />
           </button>
         </div>
 
         {/* Live Camera Preview */}
-        <div className="relative rounded-2xl overflow-hidden bg-surface-900 border border-surface-700 mb-4 aspect-video flex items-center justify-center">
+        <div className="relative rounded-2xl overflow-hidden bg-zinc-950 border border-zinc-800 mb-4 aspect-video flex items-center justify-center">
           <video ref={videoRef} className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`} muted playsInline />
           {!cameraActive && (
             <div className="p-5 text-center space-y-2">
-              <Camera size={28} className="mx-auto text-surface-400" />
-              <p className="text-xs text-surface-400 leading-relaxed">
+              <Camera size={28} className="mx-auto text-zinc-500" />
+              <p className="text-xs text-zinc-400 leading-relaxed">
                 {cameraError || 'Starting camera scanner...'}
               </p>
             </div>
@@ -129,7 +127,7 @@ export default function StudentQrScannerModal({ isOpen, onClose, onDetected }: S
           }}
           className="space-y-3"
         >
-          <label className="block text-xs font-medium text-surface-300">
+          <label className="block text-xs font-medium text-zinc-300">
             Student QR Code or Pass URL
           </label>
           <div className="flex gap-2">
@@ -138,14 +136,14 @@ export default function StudentQrScannerModal({ isOpen, onClose, onDetected }: S
               value={manualCode}
               onChange={(e) => setManualCode(e.target.value)}
               placeholder="e.g. FLAME-STU-DEMO1"
-              className="flex-1 bg-surface-900 border border-surface-600 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-surface-500 focus:outline-none focus:border-orange-500"
+              className="flex-1 bg-zinc-950 border border-zinc-800 rounded-xl px-3.5 py-2.5 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500"
               dir="ltr"
               autoFocus
             />
             <button
               type="submit"
               disabled={submitting || !manualCode.trim()}
-              className="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-semibold flex items-center gap-1.5"
+              className="px-4 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 hover:from-red-500 hover:to-orange-400 disabled:opacity-50 text-white text-sm font-semibold flex items-center gap-1.5"
             >
               <CheckCircle2 size={16} />
               Apply
@@ -154,8 +152,8 @@ export default function StudentQrScannerModal({ isOpen, onClose, onDetected }: S
         </form>
 
         {/* Demo Passes Shortcut */}
-        <div className="mt-4 pt-4 border-t border-surface-700/70">
-          <p className="text-[11px] text-surface-400 mb-2 flex items-center gap-1">
+        <div className="mt-4 pt-4 border-t border-zinc-800">
+          <p className="text-[11px] text-zinc-400 mb-2 flex items-center gap-1">
             <Sparkles size={12} className="text-orange-400" />
             Quick Demo Student QR Passes:
           </p>
@@ -165,7 +163,7 @@ export default function StudentQrScannerModal({ isOpen, onClose, onDetected }: S
                 key={code}
                 type="button"
                 onClick={() => handleApply(code)}
-                className="text-xs px-3 py-1.5 rounded-lg bg-surface-700 hover:bg-orange-500/20 hover:text-orange-300 border border-surface-600 transition-colors font-mono"
+                className="text-xs px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-orange-500/20 hover:text-orange-300 border border-zinc-700 transition-colors font-mono"
               >
                 {code}
               </button>

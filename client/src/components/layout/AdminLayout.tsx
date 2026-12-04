@@ -7,7 +7,6 @@ import {
 } from 'lucide-react'
 import { useState, useEffect } from 'react'
 import { getSocket } from '../../services/socket'
-import LanguageSwitcher from '../ui/LanguageSwitcher'
 import SoundToggleButton from '../ui/SoundToggleButton'
 import { soundEngine } from '../../services/soundEngine'
 import toast from 'react-hot-toast'
@@ -33,7 +32,6 @@ const navItems: { to: string; icon: any; label: string; end?: boolean; roles?: s
 
 export default function AdminLayout() {
   const { t } = useTranslation()
-  const isRtl = false
   const { user, business, logout } = useAuthStore()
   const navigate = useNavigate()
   const [mobileOpen, setMobileOpen] = useState(false)
@@ -95,28 +93,28 @@ export default function AdminLayout() {
   )
 
   return (
-    <div className="min-h-screen bg-surface-950 flex" dir={isRtl ? 'rtl' : 'ltr'}>
+    <div className="min-h-screen bg-zinc-950 text-white flex" dir="ltr">
       {/* Mobile header */}
-      <header className="fixed top-0 inset-x-0 z-40 bg-surface-900/90 backdrop-blur-xl border-b border-surface-700/50 lg:hidden">
+      <header className="fixed top-0 inset-x-0 z-40 bg-zinc-900/95 backdrop-blur-xl border-b border-zinc-800 lg:hidden">
         <div className="flex items-center justify-between px-4 h-14">
-          <button onClick={() => setMobileOpen(true)} className="p-2 hover:bg-surface-700 rounded-xl text-surface-200">
+          <button onClick={() => setMobileOpen(true)} className="p-2 hover:bg-zinc-800 rounded-xl text-zinc-200">
             <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 6h16M4 12h16M4 18h16" />
             </svg>
           </button>
           <div className="flex items-center gap-2">
             <img src="/images/flame-logo.png" alt="Flame" className="w-8 h-8 object-contain" />
-            <span className="font-black text-sm text-surface-50">{business?.name || 'Flame Kebab House'}</span>
+            <span className="font-black text-sm text-white">{business?.name || 'Flame Kebab House'}</span>
           </div>
           <div className="flex items-center gap-1.5">
             <SoundToggleButton compact />
             <button
               onClick={() => setNotifications([])}
-              className="relative p-2 hover:bg-surface-700 rounded-xl text-surface-200"
+              className="relative p-2 hover:bg-zinc-800 rounded-xl text-zinc-200"
             >
               <Bell size={18} />
               {notifications.length > 0 && (
-                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[9px] rounded-full flex items-center justify-center font-bold ring-2 ring-surface-900">
+                <span className="absolute -top-0.5 -right-0.5 w-4 h-4 bg-red-500 text-white text-[9px] rounded-full flex items-center justify-center font-bold ring-2 ring-zinc-900">
                   {notifications.length > 9 ? '9+' : notifications.length}
                 </span>
               )}
@@ -131,21 +129,21 @@ export default function AdminLayout() {
       )}
 
       {/* Sidebar */}
-      <aside className={`fixed inset-y-0 ${isRtl ? 'right-0 border-l' : 'left-0 border-r'} z-30 w-64 bg-surface-900 border-surface-700/50 transform transition-transform duration-300 lg:translate-x-0 lg:static lg:inset-auto ${
-        mobileOpen ? 'translate-x-0' : (isRtl ? 'translate-x-full' : '-translate-x-full')
+      <aside className={`fixed inset-y-0 left-0 border-r z-30 w-64 bg-zinc-900 border-zinc-800 transform transition-transform duration-300 lg:translate-x-0 lg:static lg:inset-auto ${
+        mobileOpen ? 'translate-x-0' : '-translate-x-full'
       }`}>
         <div className="h-full flex flex-col">
           {/* Sidebar header */}
-          <div className="p-4 border-b border-surface-700/50">
+          <div className="p-4 border-b border-zinc-800">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
-                <img src="/images/flame-logo.png" alt="Flame" className="w-10 h-10 object-contain shrink-0 shadow-lg" />
+                <img src="/images/flame-logo.png" alt="Flame" className="w-10 h-10 object-contain shrink-0 drop-shadow" />
                 <div className="flex-1 min-w-0">
-                  <h2 className="font-black text-sm text-surface-50 truncate">{business?.name || 'Flame Kebab House'}</h2>
-                  <p className="text-xs text-orange-400 truncate">{user?.name}</p>
+                  <h2 className="font-black text-sm text-white truncate">{business?.name || 'Flame Kebab House'}</h2>
+                  <p className="text-xs text-orange-400 truncate font-semibold">{user?.name}</p>
                 </div>
               </div>
-              <button onClick={() => setMobileOpen(false)} className="p-1.5 hover:bg-surface-700 rounded-lg text-surface-400 lg:hidden">
+              <button onClick={() => setMobileOpen(false)} className="p-1.5 hover:bg-zinc-800 rounded-lg text-zinc-400 lg:hidden">
                 <X size={16} />
               </button>
             </div>
@@ -174,8 +172,8 @@ export default function AdminLayout() {
                 className={({ isActive }) =>
                   `flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition-all duration-200 ${
                     isActive
-                      ? 'bg-primary-500/15 text-primary-200 border border-primary-500/20'
-                      : 'text-surface-300 hover:text-surface-50 hover:bg-surface-700/50'
+                      ? 'bg-gradient-to-r from-red-600/20 to-orange-500/20 text-orange-300 border border-orange-500/35 font-bold'
+                      : 'text-zinc-300 hover:text-white hover:bg-zinc-800/70'
                   }`
                 }
               >
@@ -187,7 +185,7 @@ export default function AdminLayout() {
             <NavLink
               to="/kitchen"
               target="_blank"
-              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-surface-300 hover:text-surface-50 hover:bg-surface-700/50 transition-all duration-200"
+              className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-zinc-300 hover:text-white hover:bg-zinc-800/70 transition-all duration-200"
             >
               <ChefHat size={18} />
               <span>{t('nav.kitchen')}</span>
@@ -195,9 +193,8 @@ export default function AdminLayout() {
           </nav>
 
           {/* Sidebar footer */}
-          <div className="p-3 border-t border-surface-700/50 space-y-2">
+          <div className="p-3 border-t border-zinc-800 space-y-2">
             <SoundToggleButton className="w-full justify-center" />
-            <LanguageSwitcher compact />
             <button
               onClick={handleLogout}
               className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-red-400 hover:text-red-300 hover:bg-red-500/10 w-full transition-all duration-200"

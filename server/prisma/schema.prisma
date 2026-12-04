@@ -239,7 +239,7 @@ model Expense {
   businessId  String
   description String
   amount      Float
-  category    String   @default("أخرى")
+  category    String   @default("Other")
   date        DateTime @default(now())
   notes       String?
   createdAt   DateTime @default(now())
@@ -288,7 +288,7 @@ model BackupLog {
 model LoyaltyProgram {
   id                String   @id @default(uuid())
   businessId        String
-  name              String   @default("برنامج الولاء")
+  name              String   @default("Flame Loyalty Program")
   pointsPerDinar    Float    @default(1.0) // points earned per 1 DZD spent
   dinarPerPoint     Float    @default(10.0) // DZD value per point for redemption
   minPointsRedeem   Int      @default(100)

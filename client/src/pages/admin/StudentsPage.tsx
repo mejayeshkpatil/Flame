@@ -94,37 +94,37 @@ export default function StudentsPage() {
       {/* Search */}
       <form onSubmit={handleSearch} className="flex gap-2">
         <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-surface-400" size={16} />
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-zinc-400" size={16} />
           <input
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search by name, Student ID, phone, or FLAME-STU-..."
-            className="w-full bg-surface-800 border border-surface-600/40 rounded-xl py-2.5 pl-10 pr-4 text-sm text-surface-50 placeholder-surface-400 focus:outline-none focus:border-orange-500"
+            className="w-full bg-zinc-950 border border-zinc-800 rounded-xl py-2.5 pl-10 pr-4 text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500"
           />
         </div>
         <button
           type="submit"
-          className="px-4 py-2.5 rounded-xl bg-surface-700 hover:bg-surface-600 text-sm font-medium text-surface-100"
+          className="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-sm font-bold text-white"
         >
           Search
         </button>
       </form>
 
       {/* Table */}
-      <div className="bg-surface-800 rounded-2xl border border-surface-600/40 overflow-hidden">
+      <div className="bg-zinc-900 rounded-2xl border border-zinc-800 overflow-hidden">
         {loading ? (
           <div className="flex justify-center py-16">
             <div className="w-8 h-8 border-2 border-orange-500/30 border-t-orange-500 rounded-full animate-spin" />
           </div>
         ) : students.length === 0 ? (
-          <div className="text-center py-16 text-surface-400">
-            <GraduationCap className="w-12 h-12 mx-auto mb-3 text-surface-500" />
+          <div className="text-center py-16 text-zinc-400">
+            <GraduationCap className="w-12 h-12 mx-auto mb-3 text-zinc-600" />
             <p>No student members found</p>
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-surface-900/60 text-surface-400 text-xs uppercase">
+              <thead className="bg-zinc-950/70 text-zinc-400 text-xs uppercase">
                 <tr>
                   <th className="px-4 py-3">Student</th>
                   <th className="px-4 py-3">Student ID</th>
@@ -135,21 +135,21 @@ export default function StudentsPage() {
                   <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-surface-700/60">
+              <tbody className="divide-y divide-zinc-800/80">
                 {students.map((s) => (
-                  <tr key={s.id} className="hover:bg-surface-700/30">
+                  <tr key={s.id} className="hover:bg-zinc-800/50 transition-colors">
                     <td className="px-4 py-3">
-                      <p className="font-semibold text-surface-50">{s.fullName}</p>
-                      <p className="text-xs text-surface-400">{s.university || s.phone}</p>
+                      <p className="font-semibold text-white">{s.fullName}</p>
+                      <p className="text-xs text-zinc-400">{s.university || s.phone}</p>
                     </td>
-                    <td className="px-4 py-3 text-surface-200 font-mono text-xs">{s.studentIdNumber}</td>
+                    <td className="px-4 py-3 text-zinc-200 font-mono text-xs">{s.studentIdNumber}</td>
                     <td className="px-4 py-3">
                       <span className="font-mono text-xs px-2.5 py-1 rounded-lg bg-orange-500/15 text-orange-300 border border-orange-500/30">
                         {s.qrToken}
                       </span>
                     </td>
                     <td className="px-4 py-3 font-semibold text-emerald-400">{s.discountPercent}%</td>
-                    <td className="px-4 py-3 text-surface-300">
+                    <td className="px-4 py-3 text-zinc-300">
                       {s.totalOrders} orders · {currency}
                       {(s.totalSaved || 0).toFixed(2)} saved
                     </td>
@@ -168,13 +168,13 @@ export default function StudentsPage() {
                     <td className="px-4 py-3 text-right space-x-2">
                       <button
                         onClick={() => setQrModalStudent(s)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-700 hover:bg-surface-600 text-xs text-surface-100"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs text-white"
                       >
                         <QrCode size={14} /> QR Pass
                       </button>
                       <button
                         onClick={() => handleToggleStatus(s)}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-700 hover:bg-surface-600 text-xs text-surface-300"
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-zinc-700 text-xs text-zinc-300"
                       >
                         {s.status === 'ACTIVE' ? 'Suspend' : 'Activate'}
                       </button>
@@ -189,11 +189,11 @@ export default function StudentsPage() {
 
       {/* Create Modal */}
       {showCreate && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-surface-800 rounded-2xl p-6 w-full max-w-md border border-surface-600/40">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-zinc-900 rounded-2xl p-6 w-full max-w-md border border-zinc-800 shadow-2xl">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-surface-50">Issue Student QR Pass</h2>
-              <button onClick={() => setShowCreate(false)} className="text-surface-400 hover:text-white">
+              <h2 className="text-lg font-bold text-white">Issue Student QR Pass</h2>
+              <button onClick={() => setShowCreate(false)} className="text-zinc-400 hover:text-white">
                 <X size={20} />
               </button>
             </div>
@@ -203,7 +203,7 @@ export default function StudentsPage() {
                 placeholder="Full Name *"
                 value={form.fullName}
                 onChange={(e) => setForm({ ...form, fullName: e.target.value })}
-                className="w-full bg-surface-900 border border-surface-600 rounded-xl px-3.5 py-2.5 text-sm text-white"
+                className="input-field"
               />
               <div className="grid grid-cols-2 gap-3">
                 <input
@@ -211,40 +211,40 @@ export default function StudentsPage() {
                   placeholder="Student ID *"
                   value={form.studentIdNumber}
                   onChange={(e) => setForm({ ...form, studentIdNumber: e.target.value })}
-                  className="w-full bg-surface-900 border border-surface-600 rounded-xl px-3.5 py-2.5 text-sm text-white"
+                  className="input-field"
                 />
                 <input
                   required
                   placeholder="Phone *"
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
-                  className="w-full bg-surface-900 border border-surface-600 rounded-xl px-3.5 py-2.5 text-sm text-white"
+                  className="input-field"
                 />
               </div>
               <input
                 placeholder="University / College"
                 value={form.university}
                 onChange={(e) => setForm({ ...form, university: e.target.value })}
-                className="w-full bg-surface-900 border border-surface-600 rounded-xl px-3.5 py-2.5 text-sm text-white"
+                className="input-field"
               />
               <input
                 type="email"
                 placeholder="Email (optional)"
                 value={form.email}
                 onChange={(e) => setForm({ ...form, email: e.target.value })}
-                className="w-full bg-surface-900 border border-surface-600 rounded-xl px-3.5 py-2.5 text-sm text-white"
+                className="input-field"
               />
               <div className="flex gap-2 pt-2">
                 <button
                   type="submit"
-                  className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm"
+                  className="btn-primary flex-1 text-sm"
                 >
                   Create & Show QR
                 </button>
                 <button
                   type="button"
                   onClick={() => setShowCreate(false)}
-                  className="px-4 py-2.5 rounded-xl bg-surface-700 text-surface-200 text-sm"
+                  className="btn-secondary px-4 text-sm"
                 >
                   Cancel
                 </button>
@@ -256,23 +256,28 @@ export default function StudentsPage() {
 
       {/* QR Card Modal */}
       {qrModalStudent && (
-        <div className="fixed inset-0 bg-black/70 backdrop-blur-sm z-50 flex items-center justify-center p-4">
-          <div className="bg-white text-surface-900 rounded-3xl p-6 w-full max-w-sm shadow-2xl space-y-4">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-zinc-900 border border-zinc-800 text-white rounded-3xl p-6 w-full max-w-sm shadow-2xl space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-lg">Flame Student QR Card</h3>
-              <button onClick={() => setQrModalStudent(null)} className="text-surface-500 hover:text-surface-900">
+              <div className="flex items-center gap-2">
+                <img src="/images/flame-logo.png" alt="Flame" className="w-7 h-7 object-contain" />
+                <h3 className="font-black text-base">Flame Student QR Card</h3>
+              </div>
+              <button onClick={() => setQrModalStudent(null)} className="text-zinc-400 hover:text-white">
                 <X size={20} />
               </button>
             </div>
-            <div className="flex flex-col items-center bg-surface-50 rounded-2xl p-5 border border-surface-100">
-              <QRCodeSVG
-                value={`${window.location.origin}/menu?businessId=${business?.id || ''}&studentQr=${qrModalStudent.qrToken}`}
-                size={180}
-                level="M"
-              />
-              <p className="mt-3 font-mono font-bold text-orange-600">{qrModalStudent.qrToken}</p>
-              <p className="text-sm font-semibold mt-1">{qrModalStudent.fullName}</p>
-              <p className="text-xs text-surface-500">
+            <div className="flex flex-col items-center bg-zinc-950 rounded-2xl p-5 border border-zinc-800">
+              <div className="bg-white p-3 rounded-2xl">
+                <QRCodeSVG
+                  value={`${window.location.origin}/menu?businessId=${business?.id || ''}&studentQr=${qrModalStudent.qrToken}`}
+                  size={170}
+                  level="M"
+                />
+              </div>
+              <p className="mt-3 font-mono font-bold text-amber-400">{qrModalStudent.qrToken}</p>
+              <p className="text-sm font-bold mt-1">{qrModalStudent.fullName}</p>
+              <p className="text-xs text-zinc-400">
                 {qrModalStudent.studentIdNumber} · {qrModalStudent.discountPercent}% Student Discount
               </p>
             </div>
@@ -282,13 +287,13 @@ export default function StudentsPage() {
                   navigator.clipboard.writeText(qrModalStudent.qrToken)
                   toast.success('Copied QR token')
                 }}
-                className="flex-1 py-2.5 rounded-xl bg-surface-100 hover:bg-surface-200 text-surface-800 text-sm font-semibold flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-sm font-bold flex items-center justify-center gap-1.5"
               >
                 <Copy size={15} /> Copy Code
               </button>
               <button
                 onClick={() => window.print()}
-                className="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold flex items-center justify-center gap-1.5"
+                className="flex-1 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-orange-500 text-white text-sm font-bold flex items-center justify-center gap-1.5"
               >
                 <Printer size={15} /> Print
               </button>

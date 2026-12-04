@@ -92,10 +92,10 @@ export default function OrdersPage() {
     <div className="space-y-4 animate-fade-in">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-bold text-surface-50">{t('orders.title')}</h1>
-          <p className="text-sm text-surface-400 mt-1">{t('orders.subtitle')}</p>
+          <h1 className="text-xl font-bold text-white">{t('orders.title')}</h1>
+          <p className="text-sm text-zinc-400 mt-1">{t('orders.subtitle')}</p>
         </div>
-        <div className="text-xs text-surface-400 bg-surface-800 px-3 py-1.5 rounded-lg border border-surface-600/40">
+        <div className="text-xs text-zinc-300 bg-zinc-900 px-3 py-1.5 rounded-lg border border-zinc-800">
           {filteredOrders.length} {t('orders.count')}
         </div>
       </div>
@@ -107,8 +107,8 @@ export default function OrdersPage() {
             onClick={() => setFilter(s)}
             className={`px-4 py-2 rounded-xl text-sm font-medium transition-all duration-200 ${
               filter === s
-                ? 'bg-primary-500/15 text-primary-200 border border-primary-500/30'
-                : 'bg-surface-800 text-surface-300 hover:text-surface-50 hover:bg-surface-700 border border-surface-600/30'
+                ? 'bg-orange-500/15 text-orange-300 border border-orange-500/40'
+                : 'bg-zinc-900 text-zinc-300 hover:text-white hover:bg-zinc-800 border border-zinc-800'
             }`}
           >
             {s ? statusText[s] : t('orders.all')}
@@ -117,7 +117,7 @@ export default function OrdersPage() {
       </div>
 
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-surface-400" size={20} />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-zinc-400" size={20} />
         <input
           type="text"
           value={search}
@@ -131,18 +131,18 @@ export default function OrdersPage() {
         {filteredOrders.map((order, i) => (
           <div
             key={order.id}
-            className="bg-surface-800 rounded-2xl p-4 border border-surface-600/40 hover:border-primary-500/30 transition-all duration-200 hover:shadow-glow animate-fade-in cursor-pointer"
+            className="bg-zinc-900 rounded-2xl p-4 border border-zinc-800 hover:border-orange-500/40 transition-all duration-200 hover:shadow-lg hover:shadow-orange-500/10 animate-fade-in cursor-pointer"
             style={{ animationDelay: `${i * 0.03}s` }}
             onClick={() => setSelectedOrder(order)}
           >
             <div className="flex items-start justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-primary-700 text-white flex items-center justify-center font-bold text-sm shadow-glow">
+              <div className="flex items-center gap-2.5">
+                <span className="w-10 h-10 rounded-xl bg-gradient-to-br from-red-600 to-orange-500 text-white flex items-center justify-center font-bold text-sm shadow-lg shadow-orange-500/20">
                   #{String(order.orderNumber).slice(-3)}
                 </span>
                 <div>
-                  <p className="font-medium text-sm text-surface-50">{order.customerName || `${t('consumer.table')} ${order.table?.number || '-'}`}</p>
-                  <p className="text-xs text-surface-400">
+                  <p className="font-semibold text-sm text-white">{order.customerName || `${t('consumer.table')} ${order.table?.number || '-'}`}</p>
+                  <p className="text-xs text-zinc-400">
                     {order.type === 'DINE_IN' ? t('menu_customer.dine_in') : order.type === 'TAKEAWAY' ? t('menu_customer.takeaway') : t('menu_customer.delivery')}
                   </p>
                 </div>
@@ -152,50 +152,53 @@ export default function OrdersPage() {
 
             <div className="flex items-center justify-between text-sm">
               <div className="flex items-center gap-3">
-                <span className="flex items-center gap-1 text-surface-400">
+                <span className="flex items-center gap-1 text-zinc-400">
                   <Clock size={12} />
                   {new Date(order.createdAt).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}
                 </span>
                 <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
                   order.paymentStatus === 'PAID'
-                    ? 'bg-emerald-500/15 text-emerald-300'
-                    : 'bg-amber-500/15 text-amber-300'
+                    ? 'bg-emerald-500/15 text-emerald-400'
+                    : 'bg-amber-500/15 text-amber-400'
                 }`}>
                   {order.paymentStatus === 'PAID' ? t('orders.payment.paid') : t('orders.payment.unpaid')}
                 </span>
               </div>
-              <span className="font-bold text-primary-200">
-                {order.total.toFixed(2)} {t('currency')}
+              <span className="font-bold text-orange-400">
+                £{order.total.toFixed(2)}
               </span>
             </div>
 
-            <div className="mt-3 pt-3 border-t border-surface-600/40 flex gap-1.5 flex-wrap">
+            <div className="mt-3 pt-3 border-t border-zinc-800 flex gap-1.5 flex-wrap">
               {order.items?.slice(0, 4).map((item: any) => (
-                <span key={item.id} className="text-xs px-2 py-1 bg-surface-700 rounded-lg text-surface-300 truncate max-w-[120px]">
-                  {pick(item.menuItem.name, item.menuItem.nameAr)}
+                <span key={item.id} className="text-xs px-2 py-1 bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-300 truncate max-w-[140px]">
+                  {item.menuItem?.name}
                 </span>
               ))}
               {(order.items?.length || 0) > 4 && (
-                <span className="text-xs px-2 py-1 bg-surface-700 rounded-lg text-surface-400">+{order.items!.length - 4}</span>
+                <span className="text-xs px-2 py-1 bg-zinc-950 border border-zinc-800 rounded-lg text-zinc-400">+{order.items!.length - 4}</span>
               )}
             </div>
           </div>
         ))}
 
         {filteredOrders.length === 0 && (
-          <div className="col-span-full flex flex-col items-center justify-center py-16 text-surface-400">
-            <ShoppingCart size={48} className="mb-3 text-surface-500" />
+          <div className="col-span-full flex flex-col items-center justify-center py-16 text-zinc-400">
+            <ShoppingCart size={48} className="mb-3 text-zinc-600" />
             <p className="text-lg font-medium">{t('no_data')}</p>
           </div>
         )}
       </div>
 
       {selectedOrder && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
-          <div className="bg-surface-800 rounded-2xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto border border-surface-600/40 shadow-modal animate-scale-in">
+        <div className="fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4 animate-fade-in">
+          <div className="bg-zinc-900 rounded-2xl p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto border border-zinc-800 shadow-2xl animate-scale-in">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-bold text-surface-50">{t('orders.order')} #{selectedOrder.orderNumber}</h2>
-              <button onClick={() => setSelectedOrder(null)} className="p-1.5 hover:bg-surface-700 rounded-lg text-surface-400">
+              <div className="flex items-center gap-2.5">
+                <img src="/images/flame-logo.png" alt="Flame" className="w-6 h-6 object-contain" />
+                <h2 className="text-lg font-bold text-white">{t('orders.order')} #{selectedOrder.orderNumber}</h2>
+              </div>
+              <button onClick={() => setSelectedOrder(null)} className="p-1.5 hover:bg-zinc-800 rounded-lg text-zinc-400 hover:text-white">
                 <X size={18} />
               </button>
             </div>
@@ -203,61 +206,61 @@ export default function OrdersPage() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4 text-sm">
                 <div>
-                  <span className="text-surface-400">{t('orders.type')}:</span>
-                  <span className="mr-2 text-surface-50">
+                  <span className="text-zinc-400">{t('orders.type')}:</span>
+                  <span className="ml-2 text-white">
                     {selectedOrder.type === 'DINE_IN' ? t('menu_customer.dine_in') : selectedOrder.type === 'TAKEAWAY' ? t('menu_customer.takeaway') : t('menu_customer.delivery')}
                   </span>
                 </div>
                 <div>
-                  <span className="text-surface-400">{t('orders.time')}:</span>
-                  <span className="ml-2 text-surface-50">{new Date(selectedOrder.createdAt).toLocaleString('en-GB')}</span>
+                  <span className="text-zinc-400">{t('orders.time')}:</span>
+                  <span className="ml-2 text-white">{new Date(selectedOrder.createdAt).toLocaleString('en-GB')}</span>
                 </div>
                 {selectedOrder.table && (
                   <div>
-                    <span className="text-surface-400">{t('consumer.table')}:</span>
-                    <span className="mr-2 text-surface-50">{selectedOrder.table.number}</span>
+                    <span className="text-zinc-400">{t('consumer.table')}:</span>
+                    <span className="ml-2 text-white">{selectedOrder.table.number}</span>
                   </div>
                 )}
                 {selectedOrder.customerName && (
                   <div>
-                    <span className="text-surface-400">{t('orders.customer')}:</span>
-                    <span className="mr-2 text-surface-50">{selectedOrder.customerName}</span>
+                    <span className="text-zinc-400">{t('orders.customer')}:</span>
+                    <span className="ml-2 text-white">{selectedOrder.customerName}</span>
                   </div>
                 )}
               </div>
 
-              <div className="border-t border-surface-600/40 pt-4">
-                <h3 className="font-semibold mb-2 text-surface-50">{t('orders.items')}</h3>
+              <div className="border-t border-zinc-800 pt-4">
+                <h3 className="font-semibold mb-2 text-white">{t('orders.items')}</h3>
                 {selectedOrder.items.map(item => (
-                  <div key={item.id} className="flex justify-between py-2 text-sm border-b border-surface-600/40 last:border-0">
-                    <span className="text-surface-200">{item.quantity}x {pick(item.menuItem.name, item.menuItem.nameAr)}</span>
-                    <span className="text-surface-50">{(item.price * item.quantity).toFixed(2)} {t('currency')}</span>
+                  <div key={item.id} className="flex justify-between py-2 text-sm border-b border-zinc-800/70 last:border-0">
+                    <span className="text-zinc-200">{item.quantity}x {item.menuItem?.name || pick(item.menuItem.name, item.menuItem.nameAr)}</span>
+                    <span className="text-white font-medium">£{(item.price * item.quantity).toFixed(2)}</span>
                   </div>
                 ))}
               </div>
 
-              <div className="border-t border-surface-600/40 pt-4 space-y-1 text-sm">
-                <div className="flex justify-between text-surface-400">
+              <div className="border-t border-zinc-800 pt-4 space-y-1.5 text-sm">
+                <div className="flex justify-between text-zinc-400">
                   <span>{t('orders.subtotal')}</span>
-                  <span>{selectedOrder.subtotal.toFixed(2)} {t('currency')}</span>
+                  <span>£{selectedOrder.subtotal.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between text-surface-400">
+                <div className="flex justify-between text-zinc-400">
                   <span>{t('orders.tax')}</span>
-                  <span>{selectedOrder.tax.toFixed(2)} {t('currency')}</span>
+                  <span>£{selectedOrder.tax.toFixed(2)}</span>
                 </div>
                 {selectedOrder.serviceCharge > 0 && (
-                  <div className="flex justify-between text-surface-400">
+                  <div className="flex justify-between text-zinc-400">
                     <span>{t('orders.service')}</span>
-                    <span>{selectedOrder.serviceCharge.toFixed(2)} {t('currency')}</span>
+                    <span>£{selectedOrder.serviceCharge.toFixed(2)}</span>
                   </div>
                 )}
-                <div className="flex justify-between font-bold text-lg pt-2 border-t border-surface-600/40">
-                  <span className="text-surface-50">{t('orders.total')}</span>
-                  <span className="text-primary-200">{selectedOrder.total.toFixed(2)} {t('currency')}</span>
+                <div className="flex justify-between font-bold text-lg pt-2 border-t border-zinc-800">
+                  <span className="text-white">{t('orders.total')}</span>
+                  <span className="text-orange-400">£{selectedOrder.total.toFixed(2)}</span>
                 </div>
               </div>
 
-              <div className="border-t border-surface-600/40 pt-4 space-y-2">
+              <div className="border-t border-zinc-800 pt-4 space-y-2">
                 {selectedOrder.status !== 'DELIVERED' && selectedOrder.status !== 'CANCELLED' && (
                   <div className="flex flex-wrap gap-2">
                     {selectedOrder.status === 'PENDING' && (
